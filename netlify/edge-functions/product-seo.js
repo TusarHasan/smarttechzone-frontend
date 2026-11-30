@@ -434,7 +434,11 @@ async function fetchJson(url, timeoutMs) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        const res = await fetch(url, { signal: controller.signal });
+        // User-Agent জরুরি: Cloudflare Workers/Pages Functions-এর fetch() নিজে থেকে UA পাঠায় না, আর ব্যাকএন্ডের
+        // rateGuard (middleware/rateGuard.js) খালি UA-কে বট ধরে 403 BOT_BLOCKED দেয় — তখন এই ফাংশন fail-open করে
+        // ফাঁকা "Product Details - Smart Tech Zone" পেজ পাঠাত (দাম/JSON-LD ছাড়া), আর Google Merchant Center-এর
+        // "Found by Google" ক্রল সোর্সে "Missing product price" হতো।
+        const res = await fetch(url, { signal: controller.signal, headers: { 'user-agent': 'Mozilla/5.0 (compatible; STZ-Edge-SSR/1.0; +https://smarttechzone.com.bd)', 'accept': 'application/json' } });
         return { status: res.status, ok: res.ok, data: res.ok ? await res.json() : null };
     } finally {
         clearTimeout(timer);

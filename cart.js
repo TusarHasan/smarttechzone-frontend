@@ -39,7 +39,39 @@ function saveCart(cart) {
         } catch (err) { /* লেখা যায়নি, পরেরটা */ }
     }
     updateCartBadge();
+    stzScheduleCartSync();
 }
+
+// ===== লগইন করা কাস্টমারের কার্টের কপি সার্ভারে পাঠানো (শুধু অ্যাডমিনের Wishlist & Cart রিপোর্ট ও রিমাইন্ডারের জন্য) =====
+// কার্ট আগের মতোই ব্রাউজারে থাকে; এখান থেকে কিছু ফেরত আসে না। লগইন না থাকলে বা ব্যর্থ হলে চুপচাপ কিছু করে না, কার্ট ভাঙে না।
+let stzCartSyncTimer = null;
+let stzCartSyncLast = '';
+function stzScheduleCartSync(delay) {
+    try {
+        if (typeof getCustomerToken !== 'function' || !getCustomerToken()) return;
+        clearTimeout(stzCartSyncTimer);
+        stzCartSyncTimer = setTimeout(stzSyncCartNow, delay == null ? 2500 : delay);
+    } catch (err) { /* সাইলেন্ট */ }
+}
+function stzSyncCartNow() {
+    try {
+        clearTimeout(stzCartSyncTimer); stzCartSyncTimer = null;
+        if (typeof getCustomerToken !== 'function' || typeof BACKEND_URL === 'undefined') return;
+        const token = getCustomerToken();
+        if (!token) return;
+        const items = getCart().map(function (i) { return { productId: i.productId, variantLabel: i.variantLabel || '', quantity: i.quantity, name: i.name, price: i.price, image: i.image }; });
+        const body = JSON.stringify({ items: items });
+        if (body === stzCartSyncLast) return;
+        stzCartSyncLast = body;
+        fetch(BACKEND_URL + '/api/customer-auth/cart', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: body, keepalive: true })
+            .then(function (r) { if (!r.ok) stzCartSyncLast = ''; }).catch(function () { stzCartSyncLast = ''; });
+    } catch (err) { /* সাইলেন্ট */ }
+}
+try {
+    // ট্যাব বন্ধ/অন্য ট্যাবে গেলে বাকি থাকা পরিবর্তন সাথে সাথে পাঠানো; পেজ খুললে একবার (আগে থেকে থাকা কার্ট ধরার জন্য)
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden' && stzCartSyncTimer) stzSyncCartNow(); });
+    window.addEventListener('load', function () { setTimeout(stzSyncCartNow, 3000); });
+} catch (err) { /* সাইলেন্ট */ }
 
 // item: { productId, name, price, variantLabel, image, quantity, maxStock }
 function addToCart(item) {
@@ -143,6 +175,7 @@ function clearCart() {
     stzCartMemory = null;
     stzCartStores().forEach(function (st) { try { st.removeItem(CART_KEY); } catch (err) { } });
     updateCartBadge();
+    stzScheduleCartSync();
 }
 
 function getCartCount() {
