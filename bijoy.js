@@ -13,7 +13,7 @@
     function start(cfg, mode) {
         if (cfg) { CODE = cfg.couponCode || CODE; PERCENT = cfg.couponPercent || PERCENT; MIN = cfg.freeDeliveryMin || MIN; }
         injectCss();
-        if (mode === 'live') { document.documentElement.className += ' bj-live'; addRibbon(); addHomeSection(); }
+        if (mode === 'live') { document.documentElement.className += ' bj-live'; addRibbon(); addHomeSection(); addTribute(); }
         addHeroSlides(mode);
     }
 
@@ -127,6 +127,81 @@
                 document.execCommand('copy'); document.body.removeChild(t); done();
             } catch (e) { btn.textContent = CODE; }
         }
+    }
+
+    // হোমপেজে "বিজয়ের মাস" শ্রদ্ধার ব্যানার: উড়ন্ত পতাকা (কোডে আঁকা SVG, ছবি/ভিডিও ফাইল নেই) + ক্লিক করলে বাজে এমন গান।
+    // গান নিজে থেকে বাজে না (ব্রাউজার অটোপ্লে আটকায়, গ্রাহকও বিরক্ত হন)। গানের YouTube ভিডিও ক্লিকের পরে লোড হয়, তাই পেজ ধীর হয় না।
+    // তারিখ: ১৪ ডিসেম্বর শহীদ বুদ্ধিজীবী দিবসে গান-বাটন থাকে না; ১৬ ডিসেম্বর বিজয় দিবসের লেখা। প্রিভিউ: ?bijoy=preview&day=14
+    var SONG_ID = 'yB6GEfmVW2I', SONG_TITLE = 'জন্ম আমার ধন্য হলো';
+    var WAVE_A = 'M0,3 C20,-3 30,-3 50,3 S80,9 100,3 L100,57 C80,63 70,63 50,57 S20,51 0,57 Z';
+    var WAVE_B = 'M0,3 C20,9 30,9 50,3 S80,-3 100,3 L100,57 C80,51 70,51 50,57 S20,63 0,57 Z';
+
+    function dhakaDay() {
+        var m = /[?&]day=(\d{1,2})\b/.exec(location.search);
+        if (preview && m) return +m[1];
+        var d = new Date(Date.now() + 6 * 3600 * 1000); // বাংলাদেশ সময় (UTC+6)
+        return d.getUTCMonth() === 11 ? d.getUTCDate() : 0;
+    }
+
+    function waveFlag() {
+        return '<svg class="bj-wflag" viewBox="0 0 112 84" role="img" aria-label="বাংলাদেশের উড়ন্ত পতাকা"><defs>' +
+            '<clipPath id="bjWaveClip"><path d="' + WAVE_A + '"><animate attributeName="d" dur="2.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.45 0 0.55 1;0.45 0 0.55 1" values="' + WAVE_A + ';' + WAVE_B + ';' + WAVE_A + '"/></path></clipPath>' +
+            '<linearGradient id="bjShade" x1="0" y1="0" x2="0.5" y2="0" spreadMethod="reflect"><stop offset="0" stop-color="#000" stop-opacity="0.26"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.14"/><stop offset="1" stop-color="#000" stop-opacity="0.26"/>' +
+            '<animateTransform attributeName="gradientTransform" type="translate" values="-0.5 0;0.5 0;-0.5 0" dur="2.8s" repeatCount="indefinite"/></linearGradient></defs>' +
+            '<rect x="3" y="5" width="4" height="77" rx="2" fill="#cfd6dc"/><circle cx="5" cy="4.5" r="3.2" fill="#e8c46a"/>' +
+            '<g transform="translate(8 10)"><g clip-path="url(#bjWaveClip)"><rect width="100" height="60" fill="#006a4e"/><circle cx="45" cy="30" r="20" fill="#f42a41"/><rect width="100" height="60" fill="url(#bjShade)"/></g></g></svg>';
+    }
+
+    function addTribute() {
+        if (!/^\/(index(\.html)?)?$/.test(location.pathname) || document.getElementById('bijoyTribute')) return;
+        var anchor = document.getElementById('bijoy-offers') || document.querySelector('.part-categories-section');
+        if (!anchor || !anchor.parentNode) return;
+        var day = dhakaDay(), mourn = day === 14, victory = day === 16;
+        var title = mourn ? 'শহীদ বুদ্ধিজীবী দিবস' : victory ? 'মহান বিজয় দিবস' : 'বিজয়ের মাস ডিসেম্বর';
+        var sub = mourn ? '১৪ ডিসেম্বর। দেশের শ্রেষ্ঠ সন্তান শহীদ বুদ্ধিজীবীদের প্রতি আমাদের গভীর শ্রদ্ধা।'
+            : victory ? '১৬ ডিসেম্বর ১৯৭১। বিজয়ের এই দিনে সকল বীর মুক্তিযোদ্ধা ও শহীদদের প্রতি আমাদের গভীর শ্রদ্ধা।'
+            : '১৯৭১-এর সকল বীর মুক্তিযোদ্ধা ও শহীদদের প্রতি আমাদের গভীর শ্রদ্ধা। তাঁদের ত্যাগেই আমরা পেয়েছি স্বাধীন বাংলাদেশ।';
+        var css = document.createElement('style');
+        css.id = 'bijoyTributeCss';
+        css.textContent =
+            '.bj-tribute{background:linear-gradient(120deg,#052e22 0%,#006a4e 62%,#0b7a5a 100%);color:#fff;padding:16px;border-bottom:3px solid #f42a41}' +
+            '.bj-tribute.bj-mourn{background:linear-gradient(120deg,#0f172a 0%,#1f2937 60%,#374151 100%);border-bottom-color:#9ca3af}' +
+            '.bj-tribute .bj-tw{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap}' +
+            '.bj-tribute .bj-wflag{flex:0 0 auto;width:132px;height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}' +
+            '.bj-tribute .bj-tt{flex:1 1 280px;min-width:0}' +
+            '.bj-tribute h2{font:700 24px/1.35 "Poppins","Noto Sans Bengali",Arial,sans-serif;margin:0 0 4px;color:#fff}' +
+            '.bj-tribute .bj-tt p{margin:0;font-size:14.5px;line-height:1.7;opacity:.95}' +
+            '.bj-tribute .bj-music{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:2px solid #fff;background:rgba(255,255,255,.1);color:#fff;font:700 14px/1 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;padding:12px 18px;border-radius:999px;transition:background .15s,color .15s}' +
+            '.bj-tribute .bj-music:hover,.bj-tribute .bj-music.on{background:#fff;color:#006a4e}' +
+            '.bj-tribute .bj-player{flex:1 1 100%;display:none}' +
+            '.bj-tribute .bj-player.open{display:block}' +
+            '.bj-tribute .bj-player iframe{display:block;width:100%;max-width:380px;aspect-ratio:16/9;border:0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);background:#000}' +
+            '.bj-tribute .bj-credit{font-size:12px;opacity:.8;margin:6px 0 0}' +
+            '@media (max-width:600px){.bj-tribute .bj-wflag{width:96px}.bj-tribute h2{font-size:20px}.bj-tribute .bj-tt p{font-size:13.5px}.bj-tribute .bj-music{width:100%;justify-content:center}.bj-tribute .bj-player iframe{max-width:100%}}';
+        document.head.appendChild(css);
+        var s = document.createElement('section');
+        s.id = 'bijoyTribute'; s.className = 'bj-tribute' + (mourn ? ' bj-mourn' : ''); s.setAttribute('aria-label', title);
+        s.innerHTML = '<div class="bj-tw">' + waveFlag() +
+            '<div class="bj-tt"><h2>' + title + '</h2><p>' + sub + '</p></div>' +
+            (mourn ? '' : '<button type="button" class="bj-music" aria-expanded="false"><i class="fa-solid fa-music" aria-hidden="true"></i><span>গান শুনুন: ' + SONG_TITLE + '</span></button>') +
+            '<div class="bj-player" id="bjPlayer"></div></div>';
+        anchor.parentNode.insertBefore(s, anchor);
+        // যাঁদের ডিভাইসে "অ্যানিমেশন কমান" চালু, তাঁদের জন্য পতাকা স্থির থাকবে
+        try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) s.querySelectorAll('animate,animateTransform').forEach(function (n) { n.parentNode.removeChild(n); }); } catch (e) {}
+        var btn = s.querySelector('.bj-music'), box = s.querySelector('#bjPlayer');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var open = box.classList.contains('open');
+            if (open) { // বন্ধ: iframe মুছলে গানও থামে
+                box.classList.remove('open'); box.innerHTML = ''; btn.classList.remove('on'); btn.setAttribute('aria-expanded', 'false');
+                btn.querySelector('span').textContent = 'গান শুনুন: ' + SONG_TITLE; return;
+            }
+            // ক্লিকের পরেই YouTube লোড হয় (নিজে থেকে নয়); youtube-nocookie ডোমেইন, ভিডিও দৃশ্যমান থাকে
+            box.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + SONG_ID + '?autoplay=1&loop=1&playlist=' + SONG_ID + '&rel=0&playsinline=1" title="' + SONG_TITLE + '" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>' +
+                '<p class="bj-credit">গান: Sifat Rizwan Nafi-র YouTube ভিডিও থেকে</p>';
+            box.classList.add('open'); btn.classList.add('on'); btn.setAttribute('aria-expanded', 'true');
+            btn.querySelector('span').textContent = 'গান বন্ধ করুন';
+        });
     }
 
     function addHomeSection() {
