@@ -40,6 +40,7 @@
         .status-delivered { background: #27ae60; }
         .status-cancelled { background: #e74c3c; }
         .status-delivery_failed { background: #7c3aed; }
+        .status-partial_delivered { background: #c2410c; }
         .status-returned { background: #d97706; }
         .order-mini-card { border: 1px solid #eee; border-radius: 6px; padding: 14px; margin-top: 14px; }
         .order-mini-total { font-size: 14px; font-weight: bold; color: #333; margin-top: 8px; text-align: right; }
@@ -791,7 +792,7 @@
 
         const statusLabels = {
             pending: 'পেন্ডিং', processing: 'প্রসেসিং হচ্ছে', shipped: 'শিপড',
-            delivered: 'ডেলিভারড', cancelled: 'বাতিল', delivery_failed: 'ডেলিভারি ব্যর্থ', returned: 'ফেরত দেওয়া হয়েছে'
+            delivered: 'ডেলিভারড', cancelled: 'বাতিল', delivery_failed: 'ডেলিভারি ব্যর্থ', returned: 'ফেরত দেওয়া হয়েছে', partial_delivered: 'আংশিক ডেলিভারি (পণ্য ফেরত)'
         };
 
         // ===== রিটার্ন/রিফান্ড রিকোয়েস্ট =====
@@ -1222,7 +1223,7 @@
         // My Cancellations আর My Reviews সবই এই একই ডেটা থেকে আঁকা হয় — তাই কোনো অ্যাকশনের (ক্যান্সেল/রিভিউ/রিটার্ন)
         // পর renderOrders() ডাকলেই সব ভিউ একসাথে আপডেট হয়।
         const ACTIVE_STATUSES = ['pending', 'processing', 'shipped'];
-        const CLOSED_STATUSES = ['cancelled', 'delivery_failed', 'returned'];
+        const CLOSED_STATUSES = ['cancelled', 'delivery_failed', 'returned', 'partial_delivered'];
         let orderFilter = 'all';
         let ordersLoaded = false;
 
