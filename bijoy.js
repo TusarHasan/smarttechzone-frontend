@@ -30,10 +30,13 @@
             '.bj-ribbon .bj-flag{vertical-align:-3px;margin-right:6px;border-radius:2px}' +
             '.bj-ribbon .bj-code{display:inline-block;background:#f42a41;color:#fff;padding:0 8px;border-radius:4px;letter-spacing:.5px;margin:0 2px}' +
             '.bj-ribbon .bj-sep{opacity:.55;margin:0 8px}' +
-            '.bj-offers{background:linear-gradient(180deg,#eefaf5 0%,#ffffff 100%);padding:26px 16px 30px;border-bottom:1px solid #d7efe6}' +
-            '.bj-offers .bj-wrap{max-width:1200px;margin:0 auto}' +
+            '.bj-offers{background:linear-gradient(180deg,#f1faf6 0%,#ffffff 100%);padding:26px 0 30px;border-bottom:1px solid #d7efe6}' +
+            '.bj-offers .bj-wrap{max-width:1280px;margin:0 auto;padding:0 20px;box-sizing:border-box}' +
             '.bj-offers h2{font:700 22px/1.4 "Poppins","Noto Sans Bengali",Arial,sans-serif;color:#064e3b;margin:0 0 4px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
             '.bj-offers .bj-sub{color:#476a5d;font-size:14px;margin:0 0 16px}' +
+            '.bj-offhead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 4px}' +
+            '.bj-offhead h3{font:700 18px/1.4 "Poppins","Noto Sans Bengali",Arial,sans-serif;color:#064e3b;margin:0}' +
+            '.bj-offhead a{color:#006a4e;font-weight:700;font-size:14px;text-decoration:none}' +
             '.bj-cards{display:flex;flex-wrap:wrap;margin:0 -8px}' +
             '.bj-card{flex:1 1 300px;margin:8px;border-radius:12px;padding:18px 20px;position:relative;overflow:hidden;color:#fff;min-height:132px}' +
             '.bj-card.c1{background:linear-gradient(135deg,#006a4e 0%,#0b8f6a 100%)}' +
@@ -51,7 +54,7 @@
             '.bj-slide .hero-slide-visual svg{width:100%;height:auto;display:block;border:3px solid #fff;box-sizing:border-box;border-radius:6px;box-shadow:0 8px 22px rgba(0,0,0,.28)}' +
             '.bj-slide .bj-copybtn{border:2px solid #fff;background:transparent;color:#fff;cursor:pointer;font:700 13px/1 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;padding:10px 14px;border-radius:6px;margin-left:10px}' +
             '.bj-slide .bj-terms{font-size:12px;opacity:.85;margin:6px 0 12px}' +
-            '@media (max-width:600px){.bj-offers h2{font-size:19px}.bj-card .bj-big{font-size:26px}}';
+            '@media (max-width:600px){.bj-offers .bj-wrap{padding:0 14px}.bj-card .bj-big{font-size:26px}}';
         document.head.appendChild(css);
     }
 
@@ -154,8 +157,8 @@
 
     function addTribute() {
         if (!/^\/(index(\.html)?)?$/.test(location.pathname) || document.getElementById('bijoyTribute')) return;
-        var anchor = document.getElementById('bijoy-offers') || document.querySelector('.part-categories-section');
-        if (!anchor || !anchor.parentNode) return;
+        var sec = document.getElementById('bijoy-offers'), wrap = sec && sec.querySelector('.bj-wrap');
+        if (!wrap) return; // অফার সেকশনের ভেতরেই বসে, আলাদা ফুল-উইডথ ব্যান্ড নয় (পেজ হিজিবিজি দেখায় না)
         var day = dhakaDay(), mourn = day === 14, victory = day === 16;
         var title = mourn ? 'শহীদ বুদ্ধিজীবী দিবস' : victory ? 'মহান বিজয় দিবস' : 'বিজয়ের মাস ডিসেম্বর';
         var sub = mourn ? '১৪ ডিসেম্বর। দেশের শ্রেষ্ঠ সন্তান শহীদ বুদ্ধিজীবীদের প্রতি আমাদের গভীর শ্রদ্ধা।'
@@ -164,28 +167,31 @@
         var css = document.createElement('style');
         css.id = 'bijoyTributeCss';
         css.textContent =
-            '.bj-tribute{background:linear-gradient(120deg,#052e22 0%,#006a4e 62%,#0b7a5a 100%);color:#fff;padding:16px;border-bottom:3px solid #f42a41}' +
-            '.bj-tribute.bj-mourn{background:linear-gradient(120deg,#0f172a 0%,#1f2937 60%,#374151 100%);border-bottom-color:#9ca3af}' +
-            '.bj-tribute .bj-tw{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:20px;flex-wrap:wrap}' +
-            '.bj-tribute .bj-wflag{flex:0 0 auto;width:132px;height:auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.3))}' +
-            '.bj-tribute .bj-tt{flex:1 1 280px;min-width:0}' +
-            '.bj-tribute h2{font:700 24px/1.35 "Poppins","Noto Sans Bengali",Arial,sans-serif;margin:0 0 4px;color:#fff}' +
-            '.bj-tribute .bj-tt p{margin:0;font-size:14.5px;line-height:1.7;opacity:.95}' +
-            '.bj-tribute .bj-music{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;cursor:pointer;border:2px solid #fff;background:rgba(255,255,255,.1);color:#fff;font:700 14px/1 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;padding:12px 18px;border-radius:999px;transition:background .15s,color .15s}' +
-            '.bj-tribute .bj-music:hover,.bj-tribute .bj-music.on{background:#fff;color:#006a4e}' +
+            '.bj-tribute{position:relative;overflow:hidden;border-radius:18px;color:#fff;padding:22px 30px;margin:0 0 22px;box-shadow:0 12px 30px rgba(6,78,59,.22);' +
+              'background:radial-gradient(circle at 95% 50%,rgba(244,42,65,.40) 0,rgba(244,42,65,0) 36%),linear-gradient(120deg,#052e22 0%,#075d45 58%,#0a6f52 100%)}' +
+            '.bj-tribute.bj-mourn{background:linear-gradient(120deg,#0f172a 0%,#1f2937 60%,#374151 100%);box-shadow:0 12px 30px rgba(15,23,42,.25)}' +
+            '.bj-tribute .bj-tw{display:flex;align-items:center;gap:26px;flex-wrap:wrap}' +
+            '.bj-tribute .bj-wflag{flex:0 0 auto;width:118px;height:auto;filter:drop-shadow(0 5px 9px rgba(0,0,0,.35))}' +
+            '.bj-tribute .bj-tt{flex:1 1 300px;min-width:0}' +
+            '.bj-tribute h2{font:700 26px/1.3 "Poppins","Noto Sans Bengali",Arial,sans-serif;margin:0;color:#fff}' +
+            '.bj-tribute h2:after{content:"";display:block;width:48px;height:3px;border-radius:3px;background:#e8c46a;margin:9px 0 10px}' +
+            '.bj-tribute .bj-tt p{margin:0;font-size:14.5px;line-height:1.75;opacity:.92;max-width:640px}' +
+            '.bj-tribute .bj-music{flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;gap:10px;cursor:pointer;border:0;background:#fff;color:#064e3b;font:700 14px/1 "Segoe UI","Noto Sans Bengali",Arial,sans-serif;padding:13px 22px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.25);transition:transform .15s,background .15s,color .15s}' +
+            '.bj-tribute .bj-music:hover{transform:translateY(-1px)}' +
+            '.bj-tribute .bj-music.on{background:#f42a41;color:#fff}' +
             '.bj-tribute .bj-player{flex:1 1 100%;display:none}' +
-            '.bj-tribute .bj-player.open{display:block}' +
-            '.bj-tribute .bj-player iframe{display:block;width:100%;max-width:380px;aspect-ratio:16/9;border:0;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.35);background:#000}' +
-            '.bj-tribute .bj-credit{font-size:12px;opacity:.8;margin:6px 0 0}' +
-            '@media (max-width:600px){.bj-tribute .bj-wflag{width:96px}.bj-tribute h2{font-size:20px}.bj-tribute .bj-tt p{font-size:13.5px}.bj-tribute .bj-music{width:100%;justify-content:center}.bj-tribute .bj-player iframe{max-width:100%}}';
+            '.bj-tribute .bj-player.open{display:block;text-align:center;padding-top:6px}' +
+            '.bj-tribute .bj-player iframe{display:block;margin:0 auto;width:100%;max-width:420px;aspect-ratio:16/9;border:0;border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,.4);background:#000}' +
+            '.bj-tribute .bj-credit{font-size:12px;opacity:.75;margin:6px 0 0}' +
+            '@media (max-width:700px){.bj-tribute{padding:18px 16px;border-radius:14px}.bj-tribute .bj-tw{gap:12px 14px}.bj-tribute .bj-wflag{width:78px}.bj-tribute .bj-tt{flex:1 1 180px}.bj-tribute h2{font-size:20px}.bj-tribute h2:after{margin:6px 0 7px;width:38px}.bj-tribute .bj-tt p{font-size:13px;line-height:1.65}.bj-tribute .bj-music{width:100%;justify-content:center;margin-left:0;padding:12px 16px}.bj-tribute .bj-player iframe{max-width:100%}}';
         document.head.appendChild(css);
-        var s = document.createElement('section');
-        s.id = 'bijoyTribute'; s.className = 'bj-tribute' + (mourn ? ' bj-mourn' : ''); s.setAttribute('aria-label', title);
+        var s = document.createElement('div');
+        s.id = 'bijoyTribute'; s.className = 'bj-tribute' + (mourn ? ' bj-mourn' : ''); s.setAttribute('role', 'region'); s.setAttribute('aria-label', title);
         s.innerHTML = '<div class="bj-tw">' + waveFlag() +
             '<div class="bj-tt"><h2>' + title + '</h2><p>' + sub + '</p></div>' +
             (mourn ? '' : '<button type="button" class="bj-music" aria-expanded="false"><i class="fa-solid fa-music" aria-hidden="true"></i><span>গান শুনুন: ' + SONG_TITLE + '</span></button>') +
             '<div class="bj-player" id="bjPlayer"></div></div>';
-        anchor.parentNode.insertBefore(s, anchor);
+        wrap.insertBefore(s, wrap.firstChild);
         // যাঁদের ডিভাইসে "অ্যানিমেশন কমান" চালু, তাঁদের জন্য পতাকা স্থির থাকবে
         try { if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) s.querySelectorAll('animate,animateTransform').forEach(function (n) { n.parentNode.removeChild(n); }); } catch (e) {}
         var btn = s.querySelector('.bj-music'), box = s.querySelector('#bjPlayer');
@@ -212,8 +218,7 @@
         s.id = 'bijoy-offers'; s.className = 'bj-offers';
         s.innerHTML =
             '<div class="bj-wrap">' +
-            '<h2>' + flag(34) + 'বিজয়ের মাস ডিসেম্বরের অফার</h2>' +
-            '<p class="bj-sub">পুরো ডিসেম্বর জুড়ে চলবে। বিজয়ের মাসে আপনার জন্য বিশেষ সুবিধা। <a href="bijoy-offers.html" style="color:#006a4e;font-weight:700;">সব অফারের বিস্তারিত →</a></p>' +
+            '<div class="bj-offhead"><h3>পুরো ডিসেম্বর জুড়ে চলমান অফার</h3><a href="bijoy-offers.html">সব অফারের বিস্তারিত →</a></div>' +
             '<div class="bj-cards">' +
             '<div class="bj-card c1"><div class="bj-big">' + PERCENT + '% ছাড়</div><p>চেকআউটে কুপন কোডটি দিন, পণ্যের দামে ছাড় পান (সর্বোচ্চ ৳' + MAXOFF + ' পর্যন্ত)।</p>' +
             '<div class="bj-row"><span class="bj-codebox">' + CODE + '</span><button type="button" id="bjCopy">কোড কপি করুন</button></div></div>' +
