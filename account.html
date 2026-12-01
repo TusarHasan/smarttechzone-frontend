@@ -2107,8 +2107,10 @@
                 box.innerHTML = `<div class="no-returns">এখনো কোনো রিটার্ন রিকোয়েস্ট নেই।</div>`;
                 return;
             }
-            const steps = ['pending', 'approved', 'picked_up', 'completed'];
-            box.innerHTML = returns.map(r => `
+            box.innerHTML = returns.map(r => {
+                // Only Refund: পণ্য ফেরত দিতে হয় না, তাই পিকআপ ধাপ নেই (পেন্ডিং → অনুমোদিত → সম্পন্ন)
+                const steps = r.onlyRefund ? ['pending', 'approved', 'completed'] : ['pending', 'approved', 'picked_up', 'completed'];
+                return `
                 <div class="return-track-card">
                     <div class="order-result-header">
                         <div>
@@ -2120,12 +2122,13 @@
                     <div style="font-size:12.5px; color:#666; margin-top:8px;">কারণ: ${reasonLabels[r.reason] || r.reason}</div>
                     ${r.status === 'rejected'
                         ? `<div style="font-size:12.5px; color:#e74c3c; margin-top:8px;">❌ রিকোয়েস্ট বাতিল করা হয়েছে${r.adminNote ? ' — ' + r.adminNote : ''}</div>`
-                        : `<div class="return-track-timeline">
+                        : `${r.onlyRefund ? `<div style="font-size:12.5px; color:#047857; margin-top:8px;">✅ এই রিটার্নে পণ্য ফেরত দিতে হবে না, পণ্যটি আপনার কাছেই রাখুন। ${r.status === 'completed' ? 'রিফান্ডের টাকা পাঠিয়ে দেওয়া হয়েছে।' : 'রিফান্ডের টাকা আপনার দেওয়া নাম্বারে পাঠানো হবে।'}</div>` : ''}<div class="return-track-timeline">
                             ${steps.map(s => `<span class="${steps.indexOf(s) <= steps.indexOf(r.status) ? 'done' : ''}">${returnStatusLabels[s]}${steps.indexOf(s) < steps.length - 1 ? ' →' : ''}</span>`).join('')}
                         </div>`
                     }
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
         async function loadReturns() {
