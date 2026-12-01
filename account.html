@@ -396,6 +396,9 @@
         .wr-closed { background: #fff8ec; border: 1px solid #fde0b0; color: #8a5a00; border-radius: 6px; padding: 10px 12px; font-size: 12.5px; margin-bottom: 14px; }
         .wr-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: #222; color: #fff; padding: 11px 20px; border-radius: 24px; font-size: 13.5px; z-index: 5000; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 90vw; }
         .wr-toast.err { background: #c0392b; }
+        .wr-coin { display: flex; align-items: center; gap: 10px; background: #fff8e6; border: 1px solid #f3d98a; color: #6b4a00; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-bottom: 14px; }
+        .wr-coin .ci { flex: 0 0 auto; width: 30px; height: 30px; border-radius: 50%; background: #f5b82e; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }
+        .wr-coin b { color: #1d2030; }
         @media (max-width: 860px) {
             .rvw-body { grid-template-columns: 1fr; }
             .rvw-side { border-left: none; border-top: 1px solid var(--ac-line); padding: 12px 0 0; flex-direction: row; align-items: center; justify-content: space-between; }
@@ -1607,7 +1610,7 @@
                     return `
                         <div class="wtx-row">
                             <div>
-                                <div class="wtx-title">${coinTypeLabel[t.type] || 'কয়েন'}</div>
+                                <div class="wtx-title">${t.reviewId ? (t.type === 'reverse' ? 'রিভিউ সরানো হয়েছে — বোনাস কয়েন কাটা' : 'রিভিউ দেওয়ার বোনাস কয়েন') : (coinTypeLabel[t.type] || 'কয়েন')}</div>
                                 <div class="wtx-sub">${sub}</div>
                             </div>
                             <div class="wtx-amt ${cr ? 'cr' : 'db'}">${cr ? '+' : '−'} ${t.amount}<div class="wtx-bal">ব্যালেন্স ${t.balanceAfter}</div></div>
@@ -1883,6 +1886,7 @@
                         <div class="wr-left">
                             <div class="wr-meta">${order.deliveredAt ? `Delivered on ${fmtLong(order.deliveredAt)}` : 'Delivered'} &nbsp;·&nbsp; Order: ${escapeHtmlPm(order.orderNumber)}</div>
                             ${readOnly ? `<div class="wr-closed">The 14-day edit window after delivery is over, so this review can only be viewed now.</div>` : (existing ? `<div class="wr-closed" style="background:#f4fbfb;border-color:#cfe9e9;color:#35615f;">You can edit this review for ${reviewDaysLeft(existing)} more day${reviewDaysLeft(existing) > 1 ? 's' : ''} after delivery.</div>` : '')}
+                            <div id="wrCoinNote"></div>
                             <div class="wr-label" style="margin-top:4px;">Rate and review purchased product:</div>
                             <div class="wr-prod">
                                 <img src="${resolveImg(item.image)}" alt="" onerror="this.style.visibility='hidden'">
@@ -1929,7 +1933,20 @@
                         </div>
                     </div>
                 </div>`;
-            wrBind(); wrPaintAll();
+            wrBind(); wrPaintAll(); wrPaintCoinNote();
+        }
+
+        // রিভিউ দিলে STZ Coin বোনাসের ব্যানার (নতুন রিভিউ ফর্মে; কয়েন প্রোগ্রাম চালু ও বোনাস > ০ হলে)
+        let reviewCoinCfg;
+        async function wrPaintCoinNote() {
+            if (!wr || wr.readOnly || wr.reviewId) return;
+            if (reviewCoinCfg === undefined) {
+                try { const r = await fetch(`${API_BASE}/api/coins/config`); reviewCoinCfg = r.ok ? await r.json() : null; } catch (e) { reviewCoinCfg = null; }
+            }
+            const c = reviewCoinCfg, box = document.getElementById('wrCoinNote');
+            if (!c || !c.enabled || !(c.reviewBonus > 0) || !box) return;
+            const withPhoto = c.reviewPhotoBonus > c.reviewBonus;
+            box.innerHTML = `<div class="wr-coin"><span class="ci">&#10022;</span><div>রিভিউ দিলেই পাবেন <b>${c.reviewBonus} STZ Coin</b>${withPhoto ? `, প্রোডাক্টের ছবিসহ দিলে <b>${c.reviewPhotoBonus} STZ Coin</b>` : ''}। কয়েন পরের অর্ডারে ছাড় হিসেবে ব্যবহার করতে পারবেন।</div></div>`;
         }
 
         function wrPaintStars(boxId, labelId, val, hover) {
@@ -2055,7 +2072,9 @@
                 renderOrders(lastOrders);
                 reviewTab = 'done'; reviewPage.done = 1; renderReviews();
                 window.location.hash = '#reviewsSection';
-                showToast(isEdit ? 'Your review has been updated.' : 'Thank you! Your review has been submitted.');
+                const coinMsg = data.coinsEarned > 0 ? ` আপনি ${data.coinsEarned} STZ Coin পেয়েছেন।` : '';
+                if (data.coinsEarned > 0 && typeof loadCoins === 'function') { try { loadCoins(); } catch (e) { } }
+                showToast((isEdit ? 'Your review has been updated.' : 'Thank you! Your review has been submitted.') + coinMsg);
             } catch (err) {
                 errBox.textContent = err.message; errBox.style.display = 'block';
                 btn.disabled = false; btn.textContent = label;
