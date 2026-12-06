@@ -94,6 +94,11 @@
 
         /* ===== Return Tracking সেকশন ===== */
         .return-track-card { border: 1px solid #eee; border-radius: 6px; padding: 14px; margin-top: 14px; }
+        .rt-courier { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; background: #f7f8fb; border-radius: 10px; font-size: 12.5px; color: #444; }
+        .rt-courier code { background: #fff; border: 1px solid #e3e4ea; padding: 2px 8px; border-radius: 6px; font-size: 12.5px; color: #1d2030; user-select: all; }
+        .rt-track-btn { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; border: 0; cursor: pointer; text-decoration: none; background: linear-gradient(135deg, #1d2030, #3a3f5c); color: #fff; font-weight: 700; font-size: 12.5px; padding: 7px 14px; border-radius: 999px; box-shadow: 0 4px 12px rgba(29,32,48,.25); }
+        .rt-track-btn:hover { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .rt-track-btn.loading { opacity: .6; pointer-events: none; }
         .return-status-badge { display: inline-block; padding: 3px 11px; border-radius: 20px; font-size: 11.5px; font-weight: bold; color: #fff; }
         .rstatus-pending { background: #999; }
         .rstatus-approved { background: #2980b9; }
@@ -2100,6 +2105,37 @@
             }
         }
 
+        // ===== রিটার্ন পার্সেলের কুরিয়ার ট্র্যাকিং: ম্যানুয়াল লিংক থাকলে সরাসরি, নাহলে Steadfast হলে সার্ভার থেকে লিংক এনে খোলে =====
+        const RETURN_COURIER_NAMES = { steadfast: 'Steadfast', pathao: 'Pathao', other: 'কুরিয়ার' };
+        function returnCourierHtml(r) {
+            const c = r.courier;
+            if (r.onlyRefund || r.status === 'rejected' || !c || !c.consignmentId) return '';
+            const name = RETURN_COURIER_NAMES[c.name] || 'কুরিয়ার';
+            let btn = '';
+            if (c.trackingLink && /^https?:\/\//i.test(c.trackingLink)) {
+                btn = `<a class="rt-track-btn" href="${escapeHtmlPm(c.trackingLink)}" target="_blank" rel="noopener noreferrer">🚚 পার্সেল ট্র্যাক করুন</a>`;
+            } else if (c.name === 'steadfast' && /^\d+$/.test(String(c.consignmentId))) {
+                btn = `<button type="button" class="rt-track-btn" onclick="openReturnTrack(this, '${escapeHtmlPm(r._id || r.id || '')}')">🚚 পার্সেল ট্র্যাক করুন</button>`;
+            }
+            return `<div class="rt-courier"><span>🚚 রিটার্ন কুরিয়ার: <b>${escapeHtmlPm(name)}</b></span><span>ট্র্যাকিং ID: <code>${escapeHtmlPm(c.consignmentId)}</code></span>${btn}</div>`;
+        }
+        async function openReturnTrack(btn, id) {
+            if (!id || btn.classList.contains('loading')) return;
+            const w = window.open('about:blank', '_blank'); // ক্লিকের সাথে সাথে ট্যাব খুলি, নাহলে ব্রাউজার পপআপ আটকায়
+            btn.classList.add('loading');
+            try {
+                const res = await customerAuthFetch(`${API_BASE}/api/returns/${encodeURIComponent(id)}/track-link`);
+                const data = await res.json();
+                if (!res.ok || !data.url) throw new Error(data.error || 'ট্র্যাকিং লিংক আনা যায়নি।');
+                if (w) { w.opener = null; w.location.href = data.url; } else window.location.href = data.url;
+            } catch (err) {
+                if (w) w.close();
+                showToast(err.message || 'ট্র্যাকিং লিংক আনা যায়নি।', true);
+            } finally {
+                btn.classList.remove('loading');
+            }
+        }
+
         // ===== রিটার্ন ট্র্যাকিং (Daraz-স্টাইল টাইমলাইন) =====
         function renderReturnTracking(returns) {
             const box = document.getElementById('returnTrackingList');
@@ -2124,7 +2160,7 @@
                         ? `<div style="font-size:12.5px; color:#e74c3c; margin-top:8px;">❌ রিকোয়েস্ট বাতিল করা হয়েছে${r.adminNote ? ' — ' + r.adminNote : ''}</div>`
                         : `${r.onlyRefund ? `<div style="font-size:12.5px; color:#047857; margin-top:8px;">✅ এই রিটার্নে পণ্য ফেরত দিতে হবে না, পণ্যটি আপনার কাছেই রাখুন। ${r.status === 'completed' ? 'রিফান্ডের টাকা পাঠিয়ে দেওয়া হয়েছে।' : 'রিফান্ডের টাকা আপনার দেওয়া নাম্বারে পাঠানো হবে।'}</div>` : ''}<div class="return-track-timeline">
                             ${steps.map(s => `<span class="${steps.indexOf(s) <= steps.indexOf(r.status) ? 'done' : ''}">${returnStatusLabels[s]}${steps.indexOf(s) < steps.length - 1 ? ' →' : ''}</span>`).join('')}
-                        </div>`
+                        </div>${returnCourierHtml(r)}`
                     }
                 </div>
             `;
