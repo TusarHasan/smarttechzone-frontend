@@ -337,6 +337,19 @@
         .mp-fly-others { margin-top:18px; padding-top:12px; border-top:1px dashed #e6e6e6; font-size:12.5px; color:#999; line-height:1.9; }
         .mp-fly-others a { color:#555; text-decoration:none; margin-left:12px; white-space:nowrap; }
         .mp-fly-others a:hover { color:var(--mp-accent); }
+        .mp-fg-h span, .mp-fg li a span { font-size:11.5px; font-weight:400; color:#aaa; margin-left:6px; }
+        .mp-fg li a { display:flex; justify-content:space-between; gap:8px; }
+        .mp-fly-cols { column-width:172px; column-gap:30px; }
+        .mp-fly-cols > .mp-fg { break-inside:avoid; margin:0 0 18px; }
+        .mp-fg-more { color:#999 !important; font-size:12px !important; }
+        .mp-fwide { margin-top:22px; padding-top:14px; border-top:1px solid #eee; }
+        .mp-fwide-h { margin-bottom:10px; }
+        .mp-fwide-h a { font-size:14.5px; font-weight:700; color:#222; text-decoration:none; }
+        .mp-fwide-h a:hover { color:var(--mp-accent); }
+        .mp-fwide-h a span { font-size:11.5px; font-weight:400; color:#aaa; margin-left:6px; }
+        .mp-acc-panel a.mp-acc-l2 { font-weight:700; color:#222; margin-top:6px; }
+        .mp-acc-panel a.mp-acc-l3 { padding-left:64px; }
+        .mp-acc-panel a.mp-acc-l4 { padding-left:78px; font-size:12.5px; color:#777; }
         .mp-fly-empty { font-size:13px; color:#888; }
 
         .mp-hero-col { min-width:0; border-radius:8px; overflow:hidden; }
@@ -798,7 +811,7 @@
             const titleEl = document.getElementById('productsSectionTitle');
             const banner = document.getElementById('categoryBanner');
 
-            titleEl.textContent = currentCategory ? [currentCategory, currentBrand, currentModel].filter(Boolean).join(' · ') : 'Popular Products';
+            titleEl.textContent = currentCategory ? [catLabel(currentCategory), currentBrand, currentModel].filter(Boolean).join(' · ') : 'Popular Products';
             if (!currentCategory) banner.innerHTML = '';
 
             const listEl = document.getElementById('product-list');
@@ -830,7 +843,7 @@
                 totalPages = data.totalPages || 1;
 
                 if (currentCategory) {
-                    const label = [currentCategory, currentBrand, currentModel].filter(Boolean).map(esc).join(' · ');
+                    const label = [catLabel(currentCategory), currentBrand, currentModel].filter(Boolean).map(esc).join(' · ');
                     banner.innerHTML = `<div class="active-category-banner">
                         দেখাচ্ছে: <b>${label}</b> (${data.total}টি) — <a href="index.html" onclick="clearCategory(event)">সব প্রোডাক্ট দেখুন</a>
                     </div>`;
@@ -908,7 +921,15 @@
 
         async function loadCategoryTree() {
             let data = null;
+            // ১) নতুন দারাজ-স্টাইল গাছ (L1 > L2 > L3 > L4); না থাকলে পুরনো ব্র্যান্ড-মেনু ফলব্যাক
             try {
+                const r = await fetch(`${API_BASE}/api/products/category-hierarchy`);
+                if (r.ok) {
+                    const j = await r.json();
+                    if (Array.isArray(j) && j.length) data = j.map(n => Object.assign({ brands: [] }, n, { key: n.key || n.name }));
+                }
+            } catch (e) { /* ফলব্যাক */ }
+            if (!data) try {
                 const r = await fetch(`${API_BASE}/api/products/category-tree`);
                 if (r.ok) { const j = await r.json(); if (Array.isArray(j)) data = j; }
             } catch (e) { /* ফলব্যাক */ }
@@ -942,9 +963,13 @@
             vibrator: '<path d="M8 4v16M16 4v16M4 8v8M20 8v8"/>',
             tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
             pen: '<path d="M4 20l1-4L16 5l3 3L8 19z"/>',
+            laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M2 19h20"/>',
+            tv: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 21h8M12 17v4"/>',
+            plug: '<path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/>',
             box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'
         };
         const MP_ICON_RULES = [
+            [/^mobiles & tablets/, 'display'], [/^computers/, 'laptop'], [/^tv,/, 'tv'], [/^home appliances/, 'plug'],
             [/camera/, 'camera'], [/protector/, 'shield'], [/battery/, 'battery'], [/frame|housing|back panel/, 'frame'],
             [/lcd|display/, 'display'], [/speaker|earpiece|buzzer/, 'speaker'], [/microphone|\bmic\b/, 'mic'],
             [/power volume|outside key|fingerprint|button/, 'key'], [/\bsim\b/, 'sim'], [/antenna|flex cable/, 'wave'],
@@ -957,6 +982,9 @@
             return `<svg class="mp-cat-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MP_ICONS[hit ? hit[1] : 'box']}</svg>`;
         }
         const MP_CHEV = '<svg class="mp-cat-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+
+        // "Parent › Name" কী হলে শুধু শেষ নামটা দেখাই (শিরোনাম/ব্যানারে)
+        function catLabel(k) { return String(k == null ? '' : k).split(' › ').pop(); }
 
         function catHref(cat, brand, model) {
             return 'index.html?category=' + encodeURIComponent(cat) + (brand ? '&phoneBrand=' + encodeURIComponent(brand) : '') + (brand && model ? '&model=' + encodeURIComponent(model) : '');
@@ -971,7 +999,7 @@
             if (!list) return;
             if (!mpTree.length) { list.innerHTML = '<li class="mp-side-empty">ক্যাটাগরি লোড করা যায়নি</li>'; return; }
             list.innerHTML = mpTree.map((c, i) => `
-                <li class="mp-cat-item" data-i="${i}"><a href="${esc(catHref(c.name))}" ${catAttrs(c.name)} aria-haspopup="true" aria-expanded="false">${catIcon(c)}<span class="mp-cat-name">${esc(c.name)}</span>${MP_CHEV}</a></li>`).join('');
+                <li class="mp-cat-item" data-i="${i}"><a href="${esc(catHref(c.key || c.name))}" ${catAttrs(c.key || c.name)} aria-haspopup="true" aria-expanded="false">${catIcon(c)}<span class="mp-cat-name">${esc(c.name)}</span>${MP_CHEV}</a></li>`).join('');
         }
 
         // মেগা-মেনু প্যানেল: ব্র্যান্ড = কলাম-শিরোনাম, তার নিচে ওই ব্র্যান্ডের সবচেয়ে বেশি প্রোডাক্টের মডেল।
@@ -981,6 +1009,7 @@
             const c = mpTree[i];
             const fly = document.getElementById('mpFlyout');
             if (!c || !fly) return;
+            if (c.children && c.children.length) { showHierFlyout(c, i, fly); return; }
             const brands = c.brands || [];
             const main = brands.slice(0, MP_MAX_BRANDS), rest = brands.slice(MP_MAX_BRANDS);
             const group = b => {
@@ -999,6 +1028,41 @@
                     ? `<div class="mp-fly-grid">${main.map(group).join('')}</div>
                        ${rest.length ? `<div class="mp-fly-others">Other brands:${rest.map(b => `<a href="${esc(catHref(c.name, b.name))}" ${catAttrs(c.name, b.name)}>${esc(b.name)} (${b.count})</a>`).join('')}</div>` : ''}`
                     : '<p class="mp-fly-empty">এই ক্যাটাগরির সব প্রোডাক্ট দেখতে উপরের "View all" লিংকে ক্লিক করুন।</p>'}`;
+            fly.scrollTop = 0;
+            fly.classList.add('open');
+            fly.dataset.i = String(i);
+            document.querySelectorAll('#mpCatList .mp-cat-item').forEach(li => {
+                const on = li.dataset.i === String(i);
+                li.classList.toggle('active', on);
+                const a = li.firstElementChild; if (a) a.setAttribute('aria-expanded', on ? 'true' : 'false');
+            });
+        }
+
+        // নতুন গাছ: L2 = কলাম-শিরোনাম, L3 = লিংক। যে L2-এর L3-গুলোরও সন্তান আছে (যেমন Mobile Spare Parts),
+        // সেটা পুরো-প্রস্থের ব্লকে L3 শিরোনাম + L4 লিংক হিসেবে দেখায়।
+        const MP_MAX_L3 = 8;
+        function hLink(n, cls) { return `<a${cls ? ` class="${cls}"` : ''} href="${esc(catHref(n.key))}" ${catAttrs(n.key)} title="${esc(n.name)}">${esc(n.name)}${n.count ? `<span>${n.count}</span>` : ''}</a>`; }
+        function showHierFlyout(c, i, fly) {
+            const kids = c.children || [];
+            const wide = kids.filter(k => (k.children || []).some(g => g.children && g.children.length));
+            const narrow = kids.filter(k => wide.indexOf(k) < 0);
+            const narrowHtml = n => {
+                const l3 = n.children || [];
+                const shown = l3.slice(0, MP_MAX_L3);
+                const more = l3.length - shown.length;
+                return `<div class="mp-fg">${hLink(n, 'mp-fg-h')}${shown.length ? `<ul>${shown.map(g => `<li>${hLink(g)}</li>`).join('')}${more > 0 ? `<li><a class="mp-fg-more" href="${esc(catHref(n.key))}" ${catAttrs(n.key)}>+${more} more</a></li>` : ''}</ul>` : ''}</div>`;
+            };
+            const wideHtml = n => `<div class="mp-fwide"><div class="mp-fwide-h">${hLink(n)}</div><div class="mp-fly-grid">${(n.children || []).map(g => {
+                const l4 = g.children || [];
+                return `<div class="mp-fg">${hLink(g, 'mp-fg-h')}${l4.length ? `<ul>${l4.map(x => `<li>${hLink(x)}</li>`).join('')}</ul>` : ''}</div>`;
+            }).join('')}</div></div>`;
+            fly.innerHTML = `
+                <div class="mp-fly-head">
+                    <div class="mp-fly-title">${esc(c.name)}<span class="mp-fly-count">${c.count} items</span></div>
+                    <a class="mp-fly-all" href="${esc(catHref(c.key || c.name))}" ${catAttrs(c.key || c.name)}>View all →</a>
+                </div>
+                ${narrow.length ? `<div class="mp-fly-cols">${narrow.map(narrowHtml).join('')}</div>` : ''}
+                ${wide.map(wideHtml).join('')}`;
             fly.scrollTop = 0;
             fly.classList.add('open');
             fly.dataset.i = String(i);
@@ -1101,6 +1165,17 @@
             if (!mpTree.length) { body.innerHTML = '<p style="padding:16px;color:#999;font-size:13px;">ক্যাটাগরি লোড করা যায়নি</p>'; return; }
             body.innerHTML = mpTree.map((c, i) => {
                 const brands = c.brands || [];
+                if (c.children && c.children.length) {
+                    const sub = n => `<a class="mp-acc-l2" href="${esc(catHref(n.key))}" ${catAttrs(n.key)}>${esc(n.name)}<span>${n.count || ''}</span></a>` +
+                        (n.children || []).map(g => `<a class="mp-acc-l3" href="${esc(catHref(g.key))}" ${catAttrs(g.key)}>${esc(g.name)}<span>${g.count || ''}</span></a>` +
+                            (g.children || []).map(x => `<a class="mp-acc-l4" href="${esc(catHref(x.key))}" ${catAttrs(x.key)}>${esc(x.name)}<span>${x.count || ''}</span></a>`).join('')).join('');
+                    return `<div class="mp-acc">
+                    <button type="button" class="mp-acc-btn" aria-expanded="false" aria-controls="mpAcc${i}">${catIcon(c)}<span class="mp-cat-name">${esc(c.name)}</span>${MP_CHEV}</button>
+                    <div class="mp-acc-panel" id="mpAcc${i}" hidden>
+                        <a class="all" href="${esc(catHref(c.key))}" ${catAttrs(c.key)}>সব দেখুন</a>
+                        ${c.children.map(sub).join('')}
+                    </div></div>`;
+                }
                 if (!brands.length) {
                     return `<a class="mp-acc-btn" href="${esc(catHref(c.name))}" ${catAttrs(c.name)}>${catIcon(c)}<span class="mp-cat-name">${esc(c.name)}</span></a>`;
                 }
