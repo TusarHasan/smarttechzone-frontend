@@ -13,10 +13,27 @@
             sessionStorage.setItem('stz_visit_sid', sessionId);
         }
 
+        // লগইন করা কাস্টমার হলে টোকেন ও (প্রোডাক্ট পেজ হলে) প্রোডাক্ট আইডিও পাঠানো হয় — অ্যাডমিনের Customers > Manage > Activity-তে
+        // দেখানোর জন্য (backend/routes/track.js, ৩০ দিন পর মুছে যায়)। sendBeacon-এ Authorization হেডার দেওয়া যায় না, তাই বডিতে।
+        // লগইন না থাকলে কিছুই বাড়তি যায় না।
+        var ct = '';
+        try { ct = localStorage.getItem('customerToken') || ''; } catch (e) { }
+        if (!ct) { try { ct = sessionStorage.getItem('customerToken') || ''; } catch (e) { } }
+        var pid = '';
+        if (ct) {
+            var m = location.pathname.match(/-i([a-f0-9]{24})$/);
+            var qid = '';
+            try { qid = new URLSearchParams(location.search).get('id') || ''; } catch (e) { }
+            if (m) pid = m[1];
+            else if (/product\.html$/.test(location.pathname) && /^[a-f0-9]{24}$/.test(qid)) pid = qid;
+        }
+
         var payload = JSON.stringify({
             sessionId: sessionId,
             path: location.pathname,
-            referrer: document.referrer || ''
+            referrer: document.referrer || '',
+            ct: ct || undefined,
+            pid: pid || undefined
         });
 
         var url = (typeof BACKEND_URL !== 'undefined' ? BACKEND_URL : '') + '/api/track/pageview';
