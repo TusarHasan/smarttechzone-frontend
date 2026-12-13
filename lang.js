@@ -746,11 +746,21 @@ var PAIRS = [].concat(P, P2, P3, P4, P5, window.STZ_EXTRA_PAIRS || []);  // STZ_
     document.documentElement.setAttribute('lang', l);
     document.documentElement.classList.add('stz-lang-on'); loadPack();
     walk(document); doTitle(); paintButtons(); startObserver();
+    sellerLinks();
     try { window.dispatchEvent(new CustomEvent('stzlangchange', { detail: { lang: l } })); } catch (e) { }
   }
 
+  // "Become a Seller / বিক্রেতা হোন" লিংক: ভিজিটর যে ভাষায় লিংকটা দেখছে, সেলার প্যানেল সেই ভাষায় খুলবে (বাংলা বেছে থাকলে bn, নাহলে en)
+  function sellerLinks() {
+    var want = lang === 'bn' ? 'bn' : 'en';
+    var as = document.querySelectorAll('a[href*="admin.smarttechzone.com.bd/vendor"]');
+    for (var i = 0; i < as.length; i++) {
+      try { var u = new URL(as[i].href); u.searchParams.set('lang', want); as[i].href = u.toString(); } catch (e) { }
+    }
+  }
   function init() {
     mountSwitcher();
+    sellerLinks();
     if (lang) { document.documentElement.setAttribute('lang', lang); document.documentElement.classList.add('stz-lang-on'); loadPack(); walk(document); doTitle(); startObserver(); }
     paintButtons();
   }
