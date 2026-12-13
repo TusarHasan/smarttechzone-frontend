@@ -4,6 +4,14 @@
 // দেখায় সাইন ইন, আবেদন, রিভিউ চলছে, নাকি মেম্বার)। রিডাইরেক্ট/পেমেন্টের পেজে (চেকআউট, অর্ডার সফল/ব্যর্থ) আর /wholesale/ পেজে দেখানো হয় না।
 // লিংকে rel="nofollow" দেওয়া আছে আর লেখাটা JS দিয়ে বসে, তাই সার্চ ইঞ্জিনের কাছে পেজের কনটেন্টে কিছু যোগ হয় না।
 // লেখা বদলাতে চাইলে নিচের WS_TICKER_MESSAGES বদলান।
+// ভাষা বাটন (lang.js): মূল পেজগুলোতে <head>-এ আছে; footer.js যেসব পেজে লোড হয় সেখানে না থাকলে এখান থেকে আনা হয়
+(function () {
+    try {
+        if (window.STZ_LANG || window.self !== window.top || document.querySelector('script[src*="lang.js"]')) return;
+        var cs = document.currentScript, src = cs && cs.src ? cs.src.replace(/footer\.js(\?.*)?$/, 'lang.js?v=1') : '/lang.js?v=1';
+        var s = document.createElement('script'); s.src = src; document.head.appendChild(s);
+    } catch (e) { }
+})();
 (function () {
     try {
         var path = location.pathname.toLowerCase();

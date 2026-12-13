@@ -54,7 +54,8 @@
         const inSubfolder = window.location.pathname.includes('/brands/') || window.location.pathname.includes('/models/');
         const searchPage = inSubfolder ? '../search.html' : 'search.html';
 
-        if (window.location.pathname.endsWith('search.html')) {
+        // হোস্টিং .html ছাড়া /search?q=... দেখায়, তাই দুই রকম ঠিকানাই ধরা হয় (আগে শুধু search.html ধরত, তাই বক্স ফাঁকা থাকত)
+        if (/\/search(\.html)?\/?$/.test(window.location.pathname)) {
             const params = new URLSearchParams(window.location.search);
             const currentQuery = params.get('q');
             if (currentQuery) input.value = currentQuery;
