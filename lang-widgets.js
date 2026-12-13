@@ -454,5 +454,6 @@
 [
 "Mobile replacement parts for all brands: display, battery, charging port and much more. Buy from Smart Tech Zone, home delivery across Bangladesh.",
 "সব ব্র্যান্ডের মোবাইল রিপ্লেসমেন্ট পার্টস — ডিসপ্লে, ব্যাটারি, চার্জিং পোর্ট ও আরও অনেক কিছু। Smart Tech Zone থেকে কিনুন, সারা বাংলাদেশে হোম ডেলিভারি।"
-]
+],
+["Parts suited for your phone","আপনার ফোনের জন্য উপযুক্ত পার্টস"]
 ]);
