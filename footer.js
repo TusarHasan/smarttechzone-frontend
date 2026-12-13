@@ -8,7 +8,7 @@
 (function () {
     try {
         if (window.STZ_LANG || window.self !== window.top || document.querySelector('script[src*="lang.js"]')) return;
-        var cs = document.currentScript, src = cs && cs.src ? cs.src.replace(/footer\.js(\?.*)?$/, 'lang.js?v=1') : '/lang.js?v=1';
+        var cs = document.currentScript, src = cs && cs.src ? cs.src.replace(/footer\.js(\?.*)?$/, 'lang.js?v=2') : '/lang.js?v=2';
         var s = document.createElement('script'); s.src = src; document.head.appendChild(s);
     } catch (e) { }
 })();

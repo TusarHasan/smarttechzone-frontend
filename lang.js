@@ -384,7 +384,96 @@ var P3 = [
 ["Sign up and get 10% off your first order!","সাইন আপ করলেই প্রথম অর্ডারে ১০% ছাড়!"],
 ];
 
-  var PAIRS = [].concat(P, P2, P3);
+  /* ---- ধাপ ১: অর্ডার সফল/ব্যর্থ, পাসওয়ার্ড রিসেট, ট্র্যাক, শপ, ৪০৪ (এই পেজগুলো বাংলায় লেখা, তাই বাংলা বানান হুবহু পেজের মতো) ---- */
+var P4 = [
+["Order placed successfully!","অর্ডার সফলভাবে সম্পন্ন হয়েছে!"],
+["Order placed successfully","অর্ডার সফল হয়েছে"],
+["Order completed","অর্ডার সম্পন্ন হয়েছে"],
+["Your payment was successful and the order has been sent for processing.","আপনার পেমেন্ট সফলভাবে সম্পন্ন হয়েছে এবং অর্ডারটি প্রসেসিংয়ে পাঠানো হয়েছে।"],
+["To track your order, use your phone number and the order number above.","অর্ডার ট্র্যাক করতে আপনার ফোন নাম্বার এবং উপরের অর্ডার নাম্বারটি ব্যবহার করুন।"],
+["If you have any questions, please contact us.","কোনো প্রশ্ন থাকলে আমাদের সাথে যোগাযোগ করুন।"],
+["Payment problem? WhatsApp us","পেমেন্টে সমস্যা? WhatsApp করুন"],
+["Track order","অর্ডার ট্র্যাক করুন"],
+["Continue shopping","কেনাকাটা চালিয়ে যান"],
+["Payment failed","পেমেন্ট ব্যর্থ হয়েছে"],
+["Sorry, your payment could not be completed. Your order is saved, but it will not be processed without payment.","দুঃখিত, আপনার পেমেন্ট সম্পন্ন করা যায়নি। অর্ডারটি সংরক্ষিত আছে, তবে পেমেন্ট ছাড়া প্রসেস করা হবে না।"],
+["Please try again or use a different payment method.","অনুগ্রহ করে আবার চেষ্টা করুন অথবা অন্য কোনো পেমেন্ট পদ্ধতি ব্যবহার করুন।"],
+["Back to cart","কার্টে ফিরে যান"],
+["Payment cancelled","পেমেন্ট বাতিল করা হয়েছে"],
+["You cancelled the payment process. No money was deducted.<br>You can place the order again if you wish.","আপনি পেমেন্ট প্রক্রিয়াটি বাতিল করেছেন। কোনো টাকা কাটা হয়নি।<br>চাইলে আবার অর্ডার করতে পারেন।"],
+["Reset password","পাসওয়ার্ড রিসেট"],
+["Forgot your password?","পাসওয়ার্ড ভুলে গেছেন?"],
+["Enter your phone number or email. If your account has an email, we will send a password reset link there.","আপনার ফোন নাম্বার বা ইমেইল দিন। অ্যাকাউন্টে ইমেইল দেওয়া থাকলে সেখানে পাসওয়ার্ড রিসেটের লিংক পাঠানো হবে।"],
+["Phone number or email","ফোন নাম্বার বা ইমেইল"],
+["Send reset link","রিসেট লিংক পাঠান"],
+["If your account has no email, or you did not get the link","অ্যাকাউন্টে ইমেইল দেওয়া না থাকলে বা লিংক না পেলে"],
+["contact us","আমাদের সাথে যোগাযোগ করুন"],
+[". If you signed up with Google or Facebook, log in with that instead.","। Google বা Facebook দিয়ে খুলে থাকলে সেটা দিয়েই লগইন করুন।"],
+["← Back to login","← লগইন পেজে ফিরে যান"],
+["01XXXXXXXXX or example@gmail.com","01XXXXXXXXX অথবা example@gmail.com"],
+["Sending...","পাঠানো হচ্ছে..."],
+["Enter your phone number or email.","ফোন নাম্বার বা ইমেইল দিন।"],
+["Could not send the reset link.","রিসেট লিংক পাঠানো যায়নি।"],
+["New password","নতুন পাসওয়ার্ড"],
+["Enter a new password","নতুন পাসওয়ার্ড দিন"],
+["Re-enter password","পাসওয়ার্ড আবার লিখুন"],
+["Change password","পাসওয়ার্ড বদলান"],
+["Get a new link","নতুন লিংক নিন"],
+["At least 6 characters","কমপক্ষে ৬ অক্ষর"],
+["Show password","পাসওয়ার্ড দেখান"],
+["Hide password","পাসওয়ার্ড লুকান"],
+["The two passwords do not match.","দুইটা পাসওয়ার্ড মিলছে না।"],
+["Password must be at least 6 characters.","পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।"],
+["Could not change the password.","পাসওয়ার্ড বদলানো যায়নি।"],
+["Changing...","বদলানো হচ্ছে..."],
+["❌ This reset link is not valid. Click the link in your email, or get a new link.","❌ রিসেট লিংকটি সঠিক নয়। ইমেইলের লিংকে ক্লিক করুন, অথবা নতুন লিংক নিন।"],
+["Page not found","পেজটি খুঁজে পাওয়া যায়নি"],
+["The link you are looking for has been removed or the address is wrong.","আপনি যে লিংকটি খুঁজছেন সেটি সরানো হয়েছে অথবা ঠিকানাটি ভুল।"],
+["Back to homepage","হোমপেজে ফিরে যান"],
+["Loading...","লোড হচ্ছে..."],
+["Shop not found","শপ পাওয়া যায়নি"],
+["This shop link is not valid or the shop is not active right now.","এই শপের লিংকটি সঠিক নয় অথবা শপটি এখন চালু নেই।"],
+["This shop has no products yet.","এই শপে এখনো কোনো প্রোডাক্ট নেই।"],
+["Could not load products.","প্রোডাক্ট লোড করতে সমস্যা হয়েছে।"],
+["Track your order","আপনার অর্ডার ট্র্যাক করুন"],
+["Track your order","অর্ডার ট্র্যাক করুন"],
+["See the latest status of your order without logging in.","লগইন ছাড়াই অর্ডারের সর্বশেষ অবস্থা জানুন।"],
+["Order number","অর্ডার নাম্বার"],
+["Phone number (the one you gave when ordering)","ফোন নাম্বার (অর্ডারের সময় যেটা দিয়েছিলেন)"],
+["Track","ট্র্যাক করুন"],
+["If you need help, visit the","সাহায্য লাগলে"],
+["page.","দেখুন।"],
+["Order number:","অর্ডার নাম্বার:"],
+["e.g. STZ-XXXXXXXXXXX","যেমন: STZ-XXXXXXXXXXX"],
+["Enter both the order number and the phone number.","অর্ডার নাম্বার এবং ফোন নাম্বার দুটোই দিন।"],
+["Order not found. Check that the order ID and phone number are correct.","অর্ডার পাওয়া যায়নি। অর্ডার আইডি ও ফোন নাম্বার ঠিক আছে কিনা দেখুন।"],
+["Internet connection or server problem. Please try again in a moment.","ইন্টারনেট সংযোগ বা সার্ভারে সমস্যা। একটু পরে আবার চেষ্টা করুন।"],
+["Searching...","খোঁজা হচ্ছে..."],
+["Payment due","পেমেন্ট বাকি"],
+["Payment completed","পেমেন্ট সম্পন্ন"],
+["Payment failed","পেমেন্ট ব্যর্থ"],
+["Payment cancelled","পেমেন্ট বাতিল"],
+["Latest update:","সর্বশেষ আপডেট:"],
+["Courier:","কুরিয়ার:"],
+["Tracking code:","ট্র্যাকিং কোড:"],
+["Live status from courier","কুরিয়ার থেকে লাইভ স্ট্যাটাস"],
+["Cancel order","অর্ডার ক্যান্সেল করুন"],
+["Delivery steps","ডেলিভারির ধাপ"],
+["Order details","অর্ডারের বিবরণ"],
+["Payment being verified","পেমেন্ট যাচাই চলছে"],
+["Payment could not be verified. Please tell the hotline 01718381066.","পেমেন্ট যাচাই করা যায়নি, হটলাইন 01718381066-এ জানান"],
+["Cash on delivery","ক্যাশ অন ডেলিভারি"],
+["Online payment","অনলাইন পেমেন্ট"],
+["Quantity:","পরিমাণ:"],
+["Subtotal","সাবটোটাল"],
+["Coupon discount","কুপন ছাড়"],
+["Delivery charge","ডেলিভারি চার্জ"],
+["Total","মোট"],
+["Delivery address:","ডেলিভারি ঠিকানা:"],
+["Watch Packaging Proof video","Packaging Proof ভিডিও দেখুন"]
+];
+
+var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTRA_PAIRS: lang-info.js (তথ্য/পলিসি পেজ) আগে লোড হলে যুক্ত হয়
 
   /* ============ ইঞ্জিন ============ */
   var KEY = 'stz_lang';
@@ -395,7 +484,7 @@ var P3 = [
   var E2B = Object.create(null), B2E = Object.create(null), FRAG = [];
   PAIRS.forEach(function (p) {
     var en = norm(p[0]), bn = norm(p[1]);
-    if (!(en in E2B)) E2B[en] = bn;
+    if (p[2] !== 'b2e' && !(en in E2B)) E2B[en] = bn;   // 'b2e' = শুধু বাংলা→ইংরেজি (ছোট/বিরামচিহ্নের লেখা উল্টো দিকে বসালে ভুল জায়গা বদলে যেত)
     if (BN_RE.test(bn) && !(bn in B2E)) B2E[bn] = en;
   });
   Object.keys(B2E).forEach(function (k) { if (k.length >= 10) FRAG.push(k); });
@@ -404,6 +493,45 @@ var P3 = [
   // সংখ্যাসহ লেখা (গতিশীল): [regex, বদলানোর টেমপ্লেট]
   var R2EN = [
     [/^"(.+)" এর ফলাফল$/, 'Results for "$1"'],
+    [/^অর্ডার নাম্বার: (.+)$/, 'Order number: $1'],
+    [/^([০-৯][০-৯,.]*[+%]?)$/, '$1'],
+    [/^৳ ?([০-৯][০-৯,.]*)$/, '৳ $1'],
+    [/^[−-] ?৳ ?([০-৯][০-৯,.]*)$/, '− ৳ $1'],
+    [/^([০-৯][০-৯,.]*) কয়েন$/, '$1 coins'],
+    [/^STZ Wallet থেকে পরিশোধ: (.+?) \(ক্যান্সেলে ফেরত গেছে\)$/, 'Paid from STZ Wallet: $1 (refunded on cancellation)'],
+    [/^STZ Wallet থেকে পরিশোধ: (.+)$/, 'Paid from STZ Wallet: $1'],
+    [/^ডেলিভারির সময় দিতে হবে: (.+)$/, 'To pay on delivery: $1'],
+    [/^↩️ রিটার্ন রিকোয়েস্ট করা হয়েছে — স্ট্যাটাস: (.+)$/, '↩️ Return requested. Status: $1'],
+    [/^✏️ রিভিউ এডিট \((\S+) দিন বাকি\)$/, '✏️ Edit review ($1 days left)'],
+    [/^মোট: ৳ ?(.+?) · Wallet-এ ৳ ?(.+?) ফেরত গেছে$/, 'Total: ৳ $1 · ৳ $2 refunded to Wallet'],
+    [/^মোট: ৳ ?(.+?) · Wallet-এ ৳ ?(.+?) ফেরত প্রক্রিয়াধীন$/, 'Total: ৳ $1 · ৳ $2 refund in progress to Wallet'],
+    [/^মোট: ৳ ?(.+)$/, 'Total: ৳ $1'],
+    [/^অর্ডার: (.+?) · ক্যান্সেল: (.+)$/, 'Ordered: $1 · Cancelled: $2'],
+    [/^অর্ডার: (\S+) · সংখ্যা: (\S+)$/, 'Order: $1 · Qty: $2'],
+    [/^অর্ডার: (.+?) · (.+)$/, 'Order: $1 · $2'],
+    [/^আপনি ক্যান্সেল করেছেন · কারণ: (.+)$/, 'Cancelled by you · Reason: $1'],
+    [/^Smart Tech Zone ক্যান্সেল করেছে · কারণ: (.+)$/, 'Cancelled by Smart Tech Zone · Reason: $1'],
+    [/^অর্ডার #(.+) · মোট ৳ ?(.+)$/, 'Order #$1 · Total ৳$2'],
+    [/^অর্ডার (\S+) · (.+)$/, 'Order $1 · $2'],
+    [/^ব্যালেন্স (.+)$/, 'Balance $1'],
+    [/^কারণ: (.+)$/, 'Reason: $1'],
+    [/^❌ রিকোয়েস্ট বাতিল করা হয়েছে — (.+)$/, '❌ Request cancelled — $1'],
+    [/^❌ রিকোয়েস্ট বাতিল করা হয়েছে$/, '❌ Request cancelled'],
+    [/^আপনি (\S+) STZ Coin পেয়েছেন।$/, 'You earned $1 STZ Coin.'],
+    [/^⏳ (\S+) কয়েনের মেয়াদ (.+)-এর মধ্যে শেষ হবে — তার আগে ব্যবহার করুন।$/, '⏳ $1 coins expire by $2. Use them before then.'],
+    [/^প্রতি অর্ডার ডেলিভারি হলে পণ্যের দামের (\S+)% কয়েন পাবেন \(এখন দ্বিগুণ কয়েন সপ্তাহ!\)। ১ কয়েন = ১ টাকা ছাড়; চেকআউটে অর্ডারের সর্বোচ্চ (\S+)% পর্যন্ত, কমপক্ষে (\S+) কয়েন জমলে। কয়েনের মেয়াদ (\S+) দিন।$/, 'On every delivered order you get $1% of the product price as coins (it is Double Coin Week now!). 1 coin = ৳1 discount; at checkout up to $2% of the order, once you have at least $3 coins. Coins are valid for $4 days.'],
+    [/^প্রতি অর্ডার ডেলিভারি হলে পণ্যের দামের (\S+)% কয়েন পাবেন। ১ কয়েন = ১ টাকা ছাড়; চেকআউটে অর্ডারের সর্বোচ্চ (\S+)% পর্যন্ত, কমপক্ষে (\S+) কয়েন জমলে। কয়েনের মেয়াদ (\S+) দিন।$/, 'On every delivered order you get $1% of the product price as coins. 1 coin = ৳1 discount; at checkout up to $2% of the order, once you have at least $3 coins. Coins are valid for $4 days.'],
+    [/^কয়েন প্রোগ্রাম এখন সাময়িক বন্ধ আছে। ১ কয়েন = ১ টাকা ছাড়; চেকআউটে অর্ডারের সর্বোচ্চ (\S+)% পর্যন্ত, কমপক্ষে (\S+) কয়েন জমলে। কয়েনের মেয়াদ (\S+) দিন।$/, 'The coin program is temporarily paused. 1 coin = ৳1 discount; at checkout up to $1% of the order, once you have at least $2 coins. Coins are valid for $3 days.'],
+    [/^Online Payment \((.+)\)$/, 'Online Payment ($1)'],
+    [/^তারা: ছবি$/, 'They: Photo'],
+    [/^আপনি: ছবি$/, 'You: Photo'],
+    [/^তারা: (.*)$/, 'They: $1'],
+    [/^আপনি: (.*)$/, 'You: $1'],
+    [/^\+(\S+) আরো$/, '+$1 more'],
+    [/^ভেন্ডর চ্যাট · প্রসঙ্গ: (.+)$/, 'Vendor chat · Topic: $1'],
+    [/^পরিমাণ: (\S+)$/, 'Qty: $1'],
+    [/^কুপন ছাড় \((.+)\)$/, 'Coupon discount ($1)'],
+    [/^Seller Code: (.+) · (\S+)টি প্রোডাক্ট$/, 'Seller Code: $1 · $2 products'],
     [/^(\S+) টি প্রোডাক্ট পাওয়া গেছে$/, '$1 products found'],
     [/^আইটেম মোট \((\S+) টি\)$/, 'Items total ($1)'],
     [/^ডেলিভারি চার্জ \((\S+)টি পার্সেল × ৳ ?(\S+)\)$/, 'Delivery charge ($1 parcels × ৳ $2)'],
@@ -416,14 +544,29 @@ var P3 = [
   var R2BN = [
     [/^(\d+) Ratings?$/, '$1 টি রেটিং'],
     [/^Qty: (\S+)$/, 'পরিমাণ: $1'],
+    [/^Order number: (.+)$/, 'অর্ডার নাম্বার: $1'],
+    [/^Seller Code: (.+) · (\S+) products$/, 'Seller Code: $1 · $2টি প্রোডাক্ট'],
     [/^([\d.]+)K\+ sold$/, '$1K+ বিক্রি'],
     [/^৳ ?(\S+) off$/i, '৳$1 ছাড়'],
     [/^Results for "(.+)"$/, '"$1" এর ফলাফল'],
     [/^(\S+) products? found$/, '$1 টি প্রোডাক্ট পাওয়া গেছে'],
     [/^Items total \((\S+)\)$/, 'আইটেম মোট ($1 টি)']
   ];
-  function viaRules(rules, s) {
-    for (var i = 0; i < rules.length; i++) { if (rules[i][0].test(s)) return s.replace(rules[i][0], rules[i][1]); }
+  // বাংলা অংশ (ক্যাপচার করা) আলাদাভাবে ইংরেজি করা: স্ট্যাটাস/কারণের মতো লেখা রুলের ভেতরে থাকলে
+  function tcap(g) {
+    var k = norm(g);
+    if (k in B2E) return B2E[k];
+    var t = k, hit = false;
+    for (var i = 0; i < FRAG.length; i++) { if (t.indexOf(FRAG[i]) !== -1) { t = t.split(FRAG[i]).join(B2E[FRAG[i]]); hit = true; } }
+    return hit ? t : g;
+  }
+  function viaRules(rules, s, trCaps) {
+    for (var i = 0; i < rules.length; i++) {
+      var m = s.match(rules[i][0]);
+      if (!m) continue;
+      var caps = m.slice(1).map(function (g) { return (trCaps && g && BN_RE.test(g)) ? tcap(g) : g; });
+      return rules[i][1].replace(/\$(\d)/g, function (_, d) { return caps[d - 1] == null ? '' : caps[d - 1]; });
+    }
     return null;
   }
   function translate(text, lang) {
@@ -437,7 +580,7 @@ var P3 = [
       if (out == null) out = viaRules(R2BN, core);
     } else {
       out = B2E[core];
-      if (out == null) { var c2 = bnDigitsToEn(core); out = viaRules(R2EN, core) || (c2 !== core ? viaRules(R2EN, c2) : null); }
+      if (out == null) { var c2 = bnDigitsToEn(core); out = viaRules(R2EN, core, true) || (c2 !== core ? viaRules(R2EN, c2, true) : null); }
       if (out == null && BN_RE.test(core)) {
         var s = core, hit = false;
         for (var i = 0; i < FRAG.length; i++) { if (s.indexOf(FRAG[i]) !== -1) { s = s.split(FRAG[i]).join(B2E[FRAG[i]]); hit = true; } }
