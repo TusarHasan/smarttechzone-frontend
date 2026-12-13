@@ -473,7 +473,19 @@ var P4 = [
 ["Watch Packaging Proof video","Packaging Proof ভিডিও দেখুন"]
 ];
 
-var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTRA_PAIRS: lang-info.js (তথ্য/পলিসি পেজ) আগে লোড হলে যুক্ত হয়
+/* ---- হেডারের লগইন-করা মেনু (customer-auth.js), সব পেজে ---- */
+var P5 = [
+["Sign Out","সাইন আউট"],
+["📦 My Orders","📦 আমার অর্ডার"],
+["❤️ Wishlist","❤️ উইশলিস্ট"],
+["💬 Message Center","💬 মেসেজ সেন্টার"],
+["💳 Payment","💳 পেমেন্ট"],
+["My Orders","আমার অর্ডার"],
+["My Reviews","আমার রিভিউ"],
+["My Wishlist & Followed Stores","আমার উইশলিস্ট ও ফলো করা স্টোর"],
+["Customer","কাস্টমার"]
+];
+var PAIRS = [].concat(P, P2, P3, P4, P5, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTRA_PAIRS: lang-info.js (তথ্য/পলিসি পেজ) আগে লোড হলে যুক্ত হয়
 
   /* ============ ইঞ্জিন ============ */
   var KEY = 'stz_lang';
@@ -482,13 +494,34 @@ var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTR
   function norm(s) { return String(s).replace(/\u09DC/g, '\u09A1\u09BC').replace(/\u09DD/g, '\u09A2\u09BC').replace(/\u09DF/g, '\u09AF\u09BC').replace(/\s+/g, ' ').trim(); }
   function bnDigitsToEn(s) { return s.replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x09E6); }); }
   var E2B = Object.create(null), B2E = Object.create(null), FRAG = [];
-  PAIRS.forEach(function (p) {
-    var en = norm(p[0]), bn = norm(p[1]);
-    if (p[2] !== 'b2e' && !(en in E2B)) E2B[en] = bn;   // 'b2e' = শুধু বাংলা→ইংরেজি (ছোট/বিরামচিহ্নের লেখা উল্টো দিকে বসালে ভুল জায়গা বদলে যেত)
-    if (BN_RE.test(bn) && !(bn in B2E)) B2E[bn] = en;
-  });
-  Object.keys(B2E).forEach(function (k) { if (k.length >= 10) FRAG.push(k); });
-  FRAG.sort(function (a, b) { return b.length - a.length; });
+  function register(list) {
+    list.forEach(function (p) {
+      var en = norm(p[0]), bn = norm(p[1]);
+      if (p[2] !== 'b2e' && !(en in E2B)) E2B[en] = bn;   // 'b2e' = শুধু বাংলা→ইংরেজি (ছোট/বিরামচিহ্নের লেখা উল্টো দিকে বসালে ভুল জায়গা বদলে যেত)
+      if (BN_RE.test(bn) && !(bn in B2E)) B2E[bn] = en;
+    });
+    FRAG = Object.keys(B2E).filter(function (k) { return k.length >= 10; });
+    FRAG.sort(function (a, b) { return b.length - a.length; });
+  }
+  register(PAIRS);
+  var registeredExtra = (window.STZ_EXTRA_PAIRS || []).length;
+
+  // উইজেটের (চ্যাট, লগইন পপআপ, ক্যান্সেল ইত্যাদি) অনুবাদ আলাদা ফাইলে: ভিজিটর ভাষা বেছে নিলেই শুধু লোড হয়
+  var scriptEl = document.currentScript, packLoaded = false;
+  function loadPack() {
+    if (packLoaded) return; packLoaded = true;
+    try {
+      var base = (scriptEl && scriptEl.src) ? scriptEl.src.replace(/lang\.js(\?.*)?$/, '') : '/';
+      var el = document.createElement('script');
+      el.src = base + 'lang-widgets.js?v=1'; el.async = true;
+      el.onload = function () {
+        var extra = window.STZ_EXTRA_PAIRS || [];
+        if (extra.length > registeredExtra) { register(extra.slice(registeredExtra)); registeredExtra = extra.length; }
+        if (lang) { walk(document); doTitle(); }
+      };
+      (document.head || document.documentElement).appendChild(el);
+    } catch (e) { }
+  }
 
   // সংখ্যাসহ লেখা (গতিশীল): [regex, বদলানোর টেমপ্লেট]
   var R2EN = [
@@ -523,6 +556,14 @@ var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTR
     [/^প্রতি অর্ডার ডেলিভারি হলে পণ্যের দামের (\S+)% কয়েন পাবেন। ১ কয়েন = ১ টাকা ছাড়; চেকআউটে অর্ডারের সর্বোচ্চ (\S+)% পর্যন্ত, কমপক্ষে (\S+) কয়েন জমলে। কয়েনের মেয়াদ (\S+) দিন।$/, 'On every delivered order you get $1% of the product price as coins. 1 coin = ৳1 discount; at checkout up to $2% of the order, once you have at least $3 coins. Coins are valid for $4 days.'],
     [/^কয়েন প্রোগ্রাম এখন সাময়িক বন্ধ আছে। ১ কয়েন = ১ টাকা ছাড়; চেকআউটে অর্ডারের সর্বোচ্চ (\S+)% পর্যন্ত, কমপক্ষে (\S+) কয়েন জমলে। কয়েনের মেয়াদ (\S+) দিন।$/, 'The coin program is temporarily paused. 1 coin = ৳1 discount; at checkout up to $1% of the order, once you have at least $2 coins. Coins are valid for $3 days.'],
     [/^Online Payment \((.+)\)$/, 'Online Payment ($1)'],
+    [/^আপনার (.+) ফোনের জন্য উপযুক্ত পার্টস$/, 'Parts suited for your $1 phone'],
+    [/^(.+) মোবাইল রিপ্লেসমেন্ট পার্টস - Smart Tech Zone$/, '$1 Mobile Replacement Parts - Smart Tech Zone'],
+    [/^(.+) মোবাইলের রিপ্লেসমেন্ট পার্টস \(ডিসপ্লে, ব্যাটারি, চার্জিং পোর্ট ও আরও\) - Smart Tech Zone$/, '$1 Mobile Replacement Parts (Display, Battery, Charging Port and more) - Smart Tech Zone'],
+    [/^প্রসঙ্গ: (.+)$/, 'Topic: $1'],
+    [/^(.+) নম্বরে ৬ সংখ্যার কোড SMS করা হবে। এতে আপনার অর্ডারের তথ্য নিরাপদ থাকে।$/, 'We will send a 6-digit code by SMS to $1. This keeps your order details private.'],
+    [/^ছবি (\S+) বড় করে দেখুন$/, 'View photo $1 larger'],
+    [/^প্যাকিংয়ের ছবি (\S+)$/, 'Packing photo $1'],
+    [/^সর্বশেষ আপডেট: (.+)$/, 'Latest update: $1'],
     [/^তারা: ছবি$/, 'They: Photo'],
     [/^আপনি: ছবি$/, 'You: Photo'],
     [/^তারা: (.*)$/, 'They: $1'],
@@ -575,6 +616,9 @@ var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTR
     var core = norm(m[2]);
     if (!core) return text;
     var out = null;
+    // "বাংলা / English" জোড়া লেখা (চ্যাট উইজেট ইত্যাদি): যে ভাষা বাছা, শুধু সেই অংশ
+    var sl = core.match(/^([^]*?[ঀ-৿][^]*?) \/ ([^ঀ-৿]*[A-Za-z][^ঀ-৿]*)$/);
+    if (sl) return m[1] + (lang === 'en' ? sl[2] : sl[1]) + m[3];
     if (lang === 'bn') {
       out = E2B[core];
       if (out == null) out = viaRules(R2BN, core);
@@ -669,6 +713,7 @@ var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTR
 
   /* ============ ভাষা বাটন ============ */
   var CSS = '.stz-lang{display:inline-flex;align-items:center;border:1px solid #dfe2ea;border-radius:999px;background:#fff;padding:2px;margin-right:10px;box-shadow:0 2px 6px rgba(29,32,48,.08);vertical-align:middle;line-height:1}' +
+    '.stz-lang-on #stzChatOtp h3 span,.stz-lang-on #stzChatPre h3 span,.stz-lang-on #stzChatPre label em,.stz-lang-on #stzChatOtp label em,.stz-lang-on #stzChatOtp button em,.stz-lang-on #stzChatPre button em,.stz-lang-on #stzPreWa em,.stz-lang-on #stzVerifyBar em,.stz-lang-on #stzChatPre p small,.stz-lang-on #stzChatOtp p small{display:none!important}' +
     '.stz-lang button{border:0;background:transparent;color:#1d2030;font:600 12px/1 "Poppins","Hind Siliguri","Segoe UI",sans-serif;padding:6px 10px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s;white-space:nowrap}' +
     '.stz-lang button:hover{background:#f2f3f7}' +
     '.stz-lang button.on{background:#1d2030;color:#fff;box-shadow:0 2px 6px rgba(29,32,48,.3)}' +
@@ -699,13 +744,14 @@ var PAIRS = [].concat(P, P2, P3, P4, window.STZ_EXTRA_PAIRS || []);  // STZ_EXTR
     lang = l;
     try { localStorage.setItem(KEY, l); } catch (e) { }
     document.documentElement.setAttribute('lang', l);
+    document.documentElement.classList.add('stz-lang-on'); loadPack();
     walk(document); doTitle(); paintButtons(); startObserver();
     try { window.dispatchEvent(new CustomEvent('stzlangchange', { detail: { lang: l } })); } catch (e) { }
   }
 
   function init() {
     mountSwitcher();
-    if (lang) { document.documentElement.setAttribute('lang', lang); walk(document); doTitle(); startObserver(); }
+    if (lang) { document.documentElement.setAttribute('lang', lang); document.documentElement.classList.add('stz-lang-on'); loadPack(); walk(document); doTitle(); startObserver(); }
     paintButtons();
   }
   window.STZ_LANG = { get: function () { return lang; }, set: setLang, t: function (s) { return translate(s, lang); } };
