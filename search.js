@@ -150,6 +150,30 @@
             dropdown.style.display = 'block';
         }
 
+        // ---- Clear (✕) বাটন: লেখা থাকলে দেখায়, চাপলে লেখা মুছে ফোকাস রেখে হিস্ট্রি খোলে ----
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'stz-search-clear';
+        clearBtn.setAttribute('aria-label', 'Clear search');
+        clearBtn.title = 'Clear';
+        clearBtn.textContent = '\u00d7';
+        bar.insertBefore(clearBtn, button);
+        function syncClear() {
+            const has = input.value.length > 0;
+            bar.classList.toggle('stz-has-text', has);
+            if (has) clearBtn.style.right = (button.offsetWidth + 8) + 'px';
+        }
+        clearBtn.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        clearBtn.addEventListener('click', function () {
+            input.value = '';
+            reqId++; clearTimeout(timer);
+            syncClear();
+            input.focus();
+            showHistory();
+        });
+        input.addEventListener('input', syncClear);
+        syncClear();
+
         function onInput() {
             clearTimeout(timer);
             const q = input.value.trim();

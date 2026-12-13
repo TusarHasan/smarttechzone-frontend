@@ -88,6 +88,30 @@ body {
     background-color: #c0392b;
 }
 
+/* সার্চ বক্সের Clear (✕) বাটন — Google-এর মত, লেখা থাকলে দেখায় */
+.search-bar .stz-search-clear {
+    display: none;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #6b7280;
+    font-size: 20px;
+    line-height: 26px;
+    text-align: center;
+    cursor: pointer;
+    z-index: 2;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+.search-bar .stz-search-clear:hover { background-color: #f1f3f5; color: #1d2030; }
+.search-bar.stz-has-text .stz-search-clear { display: block; }
+.search-bar.stz-has-text input { padding-right: 38px; }
+
 /* ===== সার্চ হিস্ট্রি ড্রপডাউন (Daraz-এর মতো) — সার্চ বক্সে ফোকাস করলে ঠিক নিচে দেখায় ===== */
 .stz-search-history-dropdown {
     display: none;
