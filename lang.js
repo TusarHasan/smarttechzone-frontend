@@ -279,10 +279,6 @@ var P2 = [
 ["Coins cannot be used on this order.","এই অর্ডারে কয়েন ব্যবহার করা যাচ্ছে না।"],
 ["and send to this number:","বেছে নিন এবং এই নম্বরে পাঠান:"],
 ["Amount to pay (the full order total, not less or more):","টাকার পরিমাণ (পুরো অর্ডারের টাকা, কম বা বেশি নয়):"],
-["Victory Month December","বিজয়ের মাস ডিসেম্বর"],
-["Code","কোড"],
-["Victory Month offer","বিজয়ের মাসের অফার"],
-["Flag of Bangladesh","বাংলাদেশের পতাকা"],
 ["Use STZ Wallet balance","STZ Wallet ব্যালেন্স ব্যবহার করুন"],
 ["Deducted from STZ Wallet","STZ Wallet থেকে কাটা হবে"],
 ["The bill is deducted from your balance and you pay the rest at delivery.","ব্যালেন্স থেকে বিল কাটা হবে, বাকিটা ডেলিভারির সময় দিতে হবে।"],
@@ -601,8 +597,6 @@ var PAIRS = [].concat(P, P2, P3, P4, P5, window.STZ_EXTRA_PAIRS || []);  // STZ_
     [/^🪙 এই অর্ডারে ডেলিভারির পর ~(\S+) কয়েন পাবেন$/, '🪙 You will get ~$1 coins after delivery of this order'],
     [/^কয়েন ব্যবহার করুন \(আপনার কয়েন: (\S+)\)$/, 'Use coins (your coins: $1)'],
     [/^এই অর্ডারে (\S+) কয়েন = ৳ ?(\S+) ছাড় \([১1] কয়েন = [১1] টাকা, সর্বোচ্চ (\S+)%\)$/, '$1 coins = ৳$2 off on this order (1 coin = ৳1, up to $3%)'],
-    [/^দিলে (\S+)% ছাড়$/, 'gets you $1% off'],
-    [/^৳ ?(\S+)\+ অর্ডারে ফ্রি ডেলিভারি$/, 'Free delivery on ৳$1+ orders'],
     [/^(\S+)টি পার্সেল$/, '$1 parcels']
   ];
   var R2BN = [
