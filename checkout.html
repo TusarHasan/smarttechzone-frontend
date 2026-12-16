@@ -156,6 +156,13 @@
         .ck-form { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
         .ck-field { min-width: 0; }
         .ck-field.ck-full { grid-column: 1 / -1; }
+        .ck-geo { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+        .ck-geo .ck-field.ck-full { grid-column: 1 / -1; }
+        .ck-geo select { background: #fff; }
+        .geo-opt::after { content: " (ঐচ্ছিক)"; color: #888; font-weight: normal; }
+        html[lang="en"] .geo-opt::after { content: " (optional)"; }
+        #geoErr { grid-column: 1 / -1; margin: 0 0 8px; }
+        .ck-field.has-error select, .ck-field.has-error input, .ck-field.has-error textarea { border-color: #e74c3c; box-shadow: 0 0 0 2px rgba(231,76,60,0.15); }
         .ck-form textarea { min-height: 60px; }
         .ck-phone { display: flex; align-items: stretch; border: 1px solid #ccc; border-radius: 6px; background: #fff; overflow: hidden; }
         .ck-phone:focus-within { border-color: #1a9cb7; box-shadow: 0 0 0 2px rgba(26,156,183,0.15); }
@@ -213,6 +220,7 @@
         @media (max-width: 560px) {
             .checkout-container { margin-top: 14px; padding: 0 10px; }
             .ck-form { grid-template-columns: 1fr; }
+            .ck-geo { grid-template-columns: 1fr; }
             .ck-ship-options { grid-template-columns: 1fr; }
             .checkout-card { padding: 16px 14px; }
         }
@@ -230,7 +238,7 @@
     </script>
     <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" defer></script>
     <script src="chat-widget.js" defer></script>
-    <script src="lang.js?v=3" defer></script>
+    <script src="lang.js?v=6" defer></script>
 </head>
 <body>
 
@@ -281,10 +289,6 @@
                         <input type="email" id="custEmail" name="email" autocomplete="email" placeholder="you@example.com">
                     </div>
                     <div class="ck-field ck-full">
-                        <label class="required">সম্পূর্ণ ঠিকানা</label>
-                        <textarea id="custAddress" name="street-address" autocomplete="street-address" placeholder="বাসা/হোল্ডিং নাম্বার, রোড, এলাকা"></textarea>
-                    </div>
-                    <div class="ck-field ck-full">
                         <label class="required">ডেলিভারি এলাকা</label>
                         <div class="delivery-area-options">
                             <label class="area-option" for="areaInside">
@@ -297,6 +301,38 @@
                             </label>
                         </div>
                     </div>
+                    <!-- ঠিকানা কাঠামো: বিভাগ > জেলা > উপজেলা/থানা > ইউনিয়ন/পৌরসভা > গ্রাম। তালিকা /bd-geo.json থেকে (শুধু এই পেজে লোড হয়) -->
+                    <div class="ck-geo" id="geoBlock" style="display:none;">
+                        <div class="ck-field" id="gfDiv">
+                            <label class="required" for="geoDiv">বিভাগ</label>
+                            <select id="geoDiv" translate="no" autocomplete="off"></select>
+                        </div>
+                        <div class="ck-field" id="gfDist">
+                            <label class="required" for="geoDist">জেলা</label>
+                            <select id="geoDist" translate="no" autocomplete="off"></select>
+                        </div>
+                        <div class="ck-field" id="gfUp">
+                            <label class="required" for="geoUp" id="geoUpLbl">উপজেলা / থানা</label>
+                            <select id="geoUp" translate="no" autocomplete="off"></select>
+                        </div>
+                        <div class="ck-field" id="gfUn">
+                            <label class="required" for="geoUn">ইউনিয়ন / পৌরসভা</label>
+                            <select id="geoUn" translate="no" autocomplete="off"></select>
+                        </div>
+                        <div class="ck-field ck-full" id="gfUnOther" style="display:none;">
+                            <label class="required" for="geoUnOther">পৌরসভা / এলাকার নাম</label>
+                            <input type="text" id="geoUnOther" autocomplete="off" placeholder="পৌরসভার নাম, ওয়ার্ড নং">
+                        </div>
+                        <div class="ck-field ck-full" id="gfVillage">
+                            <label class="required" for="geoVillage" id="geoVillageLbl">গ্রাম / মহল্লা</label>
+                            <input type="text" id="geoVillage" autocomplete="off" placeholder="গ্রাম বা মহল্লার নাম">
+                        </div>
+                    </div>
+                    <div class="ck-field ck-full">
+                        <label class="required" for="custAddress">বাসা/হোল্ডিং নাম্বার ও রোড</label>
+                        <textarea id="custAddress" name="street-address" autocomplete="street-address" placeholder="বাসা/হোল্ডিং নাম্বার, রোড/ব্লক, ল্যান্ডমার্ক"></textarea>
+                    </div>
+                    <p class="ck-err" id="geoErr" role="alert" aria-live="polite"></p>
                     <div class="ck-field ck-full">
                         <label>অর্ডার নোট (ঐচ্ছিক)</label>
                         <textarea id="custNotes" placeholder="কোনো বিশেষ নির্দেশনা থাকলে লিখুন"></textarea>
@@ -313,6 +349,7 @@
                     <p class="ck-loc-sub">রাইডার সহজে ঠিকানা পাবে। না দিলেও অর্ডার করা যাবে।</p>
                     <p class="ck-loc-ok" id="locOk" style="display:none;"></p>
                     <p class="ck-loc-bad" id="locBad" style="display:none;"></p>
+                    <p class="ck-loc-sub" id="locNote" style="display:none;"></p>
                     <div class="ck-loc-link" id="locLinkWrap" style="display:none;">
                         <input type="text" id="mapLinkInput" inputmode="url" autocomplete="off" placeholder="অন্য জায়গার Google Maps লিংক (https://maps.app.goo.gl/...)" oninput="checkMapLinkField()">
                         <p class="ck-loc-sub" id="mapLinkHint">Google Maps অ্যাপে জায়গাটা খুলে Share চেপে "Copy link" করে পেস্ট করুন।</p>
@@ -580,7 +617,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         name: (document.getElementById('custName').value || '').trim(),
-                        address: (document.getElementById('custAddress').value || '').trim(),
+                        address: composeAddress(),
                         city: AREA_LABEL[getSelectedArea()] || '',
                         items: cart.map(item => ({
                             productId: item.productId,
@@ -977,13 +1014,152 @@ ${coinRow}
             `;
         }
 
+        // ===== ঠিকানা কাঠামো: বিভাগ > জেলা > উপজেলা/থানা > ইউনিয়ন/পৌরসভা > গ্রাম (সব বাধ্যতামূলক) =====
+        // তালিকা /bd-geo.json (স্ট্যাটিক, এই পেজেই লোড হয়)। লোড না হলে বক্স লুকানো থাকে, আগের মতো শুধু ঠিকানার ঘর দিয়ে অর্ডার চলে।
+        // "ঢাকার ভেতরে" = ঢাকা সিটির ৫০ থানা; "ঢাকার বাইরে" = সব বিভাগ/জেলা/উপজেলা + ইউনিয়ন, না থাকলে পৌরসভা/এলাকার নাম লেখা।
+        // সেভড কাঠামো কাস্টমারের নামে আলাদা থাকে (একই ডিভাইসে অন্য অ্যাকাউন্টের ঠিকানা যেন না আসে)
+        function geoKey() { const c = (typeof getCustomerData === 'function' && getCustomerData()) || {}; return 'stz_addr_geo:' + (c.id || c._id || c.phone || ''); }
+        let GEO = null, GEO_P = null;
+        function loadGeo() {
+            if (GEO) return Promise.resolve(GEO);
+            if (!GEO_P) GEO_P = fetch('/bd-geo.json').then(r => { if (!r.ok) throw new Error('geo'); return r.json(); })
+                .then(j => { GEO = j; return j; }).catch(() => { GEO_P = null; return null; });
+            return GEO_P;
+        }
+        const $g = id => document.getElementById(id);
+        const glang = () => (window.STZ_LANG && window.STZ_LANG.get() === 'en') ? 'en' : 'bn';
+        const gTxt = (en, bn) => glang() === 'en' ? en : bn;
+        function gOpts(sel, items, extra) {
+            const keep = sel.value;
+            sel.innerHTML = '';
+            const o0 = document.createElement('option'); o0.value = ''; o0.textContent = gTxt('Select', 'বাছাই করুন'); sel.appendChild(o0);
+            items.concat(extra || []).forEach(it => { const o = document.createElement('option'); o.value = it[0]; o.textContent = it[1]; sel.appendChild(o); });
+            if (keep && items.concat(extra || []).some(it => it[0] === keep)) sel.value = keep;
+        }
+        const OTHER_UN = '__other';
+        function geoRender() {
+            const blk = $g('geoBlock'); if (!blk) return;
+            const area = getSelectedArea();
+            if (!GEO || !area) { blk.style.display = 'none'; return; }
+            blk.style.display = '';
+            geoApplyOptional();
+            const inside = area === 'inside', loc = glang() === 'en' ? 'en' : 'bn';
+            const cmp = (a, b) => a[1].localeCompare(b[1], loc);
+            ['gfDiv', 'gfDist', 'gfUn'].forEach(id => { $g(id).style.display = inside ? 'none' : ''; });
+            $g('geoUpLbl').textContent = inside ? gTxt('Thana', 'থানা') : gTxt('Upazila / Thana', 'উপজেলা / থানা');
+            $g('geoVillageLbl').textContent = inside ? gTxt('Area / Mohalla', 'এলাকা / মহল্লা') : gTxt('Village / Mohalla', 'গ্রাম / মহল্লা');
+            $g('geoVillage').placeholder = inside ? gTxt('Area or mohalla name', 'এলাকা বা মহল্লার নাম') : gTxt('Village or mohalla name', 'গ্রাম বা মহল্লার নাম');
+            $g('geoUnOther').placeholder = gTxt('Pourashava name, ward no.', 'পৌরসভার নাম, ওয়ার্ড নং');
+            if (inside) {
+                gOpts($g('geoUp'), GEO.t.map(t => ['T:' + t[0], gTxt(t[1], t[2])]).sort(cmp));
+                $g('gfUnOther').style.display = 'none';
+                return;
+            }
+            gOpts($g('geoDiv'), GEO.div.map((d, i) => [String(i), gTxt(d[0], d[1])]).sort(cmp));
+            const dv = $g('geoDiv').value;
+            gOpts($g('geoDist'), dv === '' ? [] : GEO.d.filter(d => String(d[3]) === dv).map(d => [String(d[0]), gTxt(d[1], d[2])]).sort(cmp));
+            const dt = $g('geoDist').value;
+            gOpts($g('geoUp'), dt === '' ? [] : GEO.u.filter(u => String(u[1]) === dt).map(u => [String(u[0]), gTxt(u[2], u[3])]).sort(cmp));
+            const up = $g('geoUp').value;
+            gOpts($g('geoUn'), up === '' ? [] : GEO.n.filter(n => String(n[1]) === up).map(n => [String(n[0]), gTxt(n[2], n[3])]).sort(cmp),
+                up === '' ? [] : [[OTHER_UN, gTxt('Pourashava / town area / not listed', 'পৌরসভা / শহর এলাকা / তালিকায় নেই')]]);
+            $g('gfUnOther').style.display = $g('geoUn').value === OTHER_UN ? '' : 'none';
+        }
+        const GEO_ACC_MAX = 100;   // মিটার; এর বেশি ভুল হতে পারে এমন লোকেশনে ছাড় নেই
+        function geoRelaxed() { return !!(liveGeo && typeof liveGeo.accuracy === 'number' && liveGeo.accuracy <= GEO_ACC_MAX); }
+        function geoApplyOptional() {
+            const rel = geoRelaxed();
+            [['gfUn', 'geoUn'], ['gfUnOther', 'geoUnOther'], ['gfVillage', 'geoVillage']].forEach(([w, i]) => {
+                const l = document.querySelector('#' + w + ' label'); if (!l) return;
+                l.classList.toggle('required', !rel); l.classList.toggle('geo-opt', rel);
+            });
+            const note = $g('locNote');
+            if (note) {
+                if (!liveGeo) note.style.display = 'none';
+                else {
+                    note.textContent = rel ? 'লোকেশন সঠিক, তাই ইউনিয়ন ও গ্রাম/মহল্লা ঐচ্ছিক। (জানা থাকলে দিন, ডেলিভারি আরও সহজ হবে।)'
+                        : 'লোকেশন পরিষ্কার নয়, তাই ইউনিয়ন ও গ্রাম/মহল্লা দিন।';
+                    note.style.display = 'block';
+                }
+            }
+        }
+        // প্রথম খালি বাধ্যতামূলক ঘরের id ('' = সব ঠিক)
+        function geoMissing() {
+            const area = getSelectedArea();
+            if (!GEO || !area) return '';
+            // সঠিক (≤১০০ মিটার) লাইভ GPS লোকেশন দিলে ইউনিয়ন/পৌরসভা ও গ্রাম/মহল্লা ঐচ্ছিক; বাকি সব বাধ্যতামূলক
+            const rel = geoRelaxed();
+            const need = area === 'inside' ? ['geoUp'].concat(rel ? [] : ['geoVillage'])
+                : ['geoDiv', 'geoDist', 'geoUp'].concat(rel ? [] : ['geoUn'].concat($g('geoUn').value === OTHER_UN ? ['geoUnOther'] : [], ['geoVillage']));
+            for (const id of need) if (!$g(id).value.trim()) return id;
+            return '';
+        }
+        function geoData() {
+            const area = getSelectedArea();
+            if (!GEO || !area || geoMissing()) return null;
+            const village = $g('geoVillage').value.trim();
+            if (area === 'inside') {
+                const t = GEO.t.find(x => 'T:' + x[0] === $g('geoUp').value); if (!t) return null;
+                return { division: 'Dhaka', divisionBn: 'ঢাকা', district: 'Dhaka', districtBn: 'ঢাকা', thana: t[1], thanaBn: t[2], union: '', unionBn: '', unionOther: false, village, inside: true };
+            }
+            const dv = GEO.div[Number($g('geoDiv').value)], dt = GEO.d.find(x => String(x[0]) === $g('geoDist').value), up = GEO.u.find(x => String(x[0]) === $g('geoUp').value);
+            if (!dv || !dt || !up) return null;
+            let union, unionBn, other = false;
+            if ($g('geoUn').value === OTHER_UN) { union = unionBn = $g('geoUnOther').value.trim(); other = true; }
+            else if ($g('geoUn').value === '') { union = unionBn = ''; }   // লাইভ লোকেশন থাকলে ইউনিয়ন ফাঁকা থাকতে পারে
+            else { const n = GEO.n.find(x => String(x[0]) === $g('geoUn').value); if (!n) return null; union = n[2]; unionBn = n[3]; }
+            return { division: dv[0], divisionBn: dv[1], district: dt[1], districtBn: dt[2], thana: up[2], thanaBn: up[3], union, unionBn, unionOther: other, village, inside: false };
+        }
+        // ছোট ঠিকানা থেকে বড় ঠিকানা (বাংলা নামে)। ডিটেইলসে যে নাম আগেই লেখা, সেটা আবার বসে না
+        function composeAddress() {
+            const details = $g('custAddress').value.trim();
+            const g = geoData(); if (!g) return details;
+            const low = details.toLowerCase(), parts = [details];
+            const add = (name, suffix) => { name = (name || '').trim(); if (!name || low.includes(name.toLowerCase())) return; parts.push(suffix ? name + ' ' + suffix : name); };
+            add(g.village);
+            if (!g.inside) add(g.unionBn, g.unionOther ? '' : 'ইউনিয়ন');
+            add(g.thanaBn, g.inside ? 'থানা' : 'উপজেলা');
+            add(g.districtBn);
+            if (g.divisionBn !== g.districtBn) add(g.divisionBn);
+            return parts.filter(Boolean).join(', ');
+        }
+        function geoSave() {
+            try {
+                localStorage.setItem(geoKey(), JSON.stringify({
+                    area: getSelectedArea(), div: $g('geoDiv').value, dist: $g('geoDist').value, up: $g('geoUp').value, un: $g('geoUn').value,
+                    unOther: $g('geoUnOther').value, village: $g('geoVillage').value, details: $g('custAddress').value
+                }));
+            } catch (e) { }
+        }
+        function geoRestore() {
+            let s = null; try { s = JSON.parse(localStorage.getItem(geoKey()) || 'null'); } catch (e) { }
+            if (!GEO || !s || (s.area !== 'inside' && s.area !== 'outside')) return false;
+            setSelectedArea(s.area); geoRender();
+            if (s.area === 'outside') {
+                [['geoDiv', s.div], ['geoDist', s.dist], ['geoUp', s.up], ['geoUn', s.un]].forEach(([id, v]) => { $g(id).value = v || ''; geoRender(); });
+            } else { $g('geoUp').value = s.up || ''; }
+            $g('geoUnOther').value = s.unOther || ''; $g('geoVillage').value = s.village || '';
+            geoRender();
+            if (s.details) $g('custAddress').value = s.details;
+            return true;
+        }
+        function geoMark(id, on) { const f = $g(id) && $g(id).closest('.ck-field'); if (f) f.classList.toggle('has-error', !!on); }
+        function geoClearMarks() { $g('geoErr').textContent = ''; ['geoDiv', 'geoDist', 'geoUp', 'geoUn', 'geoUnOther', 'geoVillage', 'custAddress'].forEach(id => geoMark(id, false)); }
+        ['areaInside', 'areaOutside'].forEach(id => $g(id).addEventListener('change', function () { geoRender(); }));
+        ['geoDiv', 'geoDist', 'geoUp', 'geoUn'].forEach(id => $g(id).addEventListener('change', function () {
+            geoRender(); geoMark(id, false); $g('geoErr').textContent = ''; scheduleIncompleteDraftSave();
+        }));
+        ['geoUnOther', 'geoVillage'].forEach(id => $g(id).addEventListener('input', function () { geoMark(id, false); $g('geoErr').textContent = ''; scheduleIncompleteDraftSave(); }));
+        window.addEventListener('stzlangchange', function () { geoRender(); });
+        loadGeo().then(function () { geoRender(); });
+
         // ===== সেভড ঠিকানা সারাংশ (Daraz-এর Shipping & Billing ব্লকের মতো) =====
         // লগইন করা কাস্টমারের প্রোফাইলে সম্পূর্ণ ঠিকানা থাকলে ফর্ম লুকিয়ে সারাংশ দেখায়; "এডিট" চাপলে ফর্ম খোলে।
         // ফর্মের ফিল্ডগুলো সবসময় DOM-এ থাকে, তাই অর্ডার দেওয়ার লজিক আগের মতোই সেগুলো থেকে পড়ে।
         let addrHasSaved = false, addrCollapsed = false;
         function addrComplete() {
             return !!(document.getElementById('custName').value.trim() && document.getElementById('custPhone').value.trim()
-                && document.getElementById('custAddress').value.trim() && getSelectedArea());
+                && document.getElementById('custAddress').value.trim() && getSelectedArea() && !geoMissing());
         }
         function renderAddrView() {
             const sum = document.getElementById('addrSummary'), form = document.getElementById('deliveryForm'), btn = document.getElementById('addrEditBtn');
@@ -992,7 +1168,7 @@ ${coinRow}
             if (addrCollapsed && addrComplete()) {
                 document.getElementById('asName').textContent = document.getElementById('custName').value.trim();
                 document.getElementById('asPhone').textContent = document.getElementById('custPhone').value.trim();
-                document.getElementById('asAddr').textContent = document.getElementById('custAddress').value.trim();
+                document.getElementById('asAddr').textContent = composeAddress();
                 document.getElementById('asArea').textContent = AREA_LABEL[getSelectedArea()] || '';
                 sum.style.display = 'block'; form.style.display = 'none'; btn.textContent = 'এডিট';
             } else {
@@ -1026,6 +1202,10 @@ ${coinRow}
 
                 const savedArea = areaFromCityValue(data.city);
                 if (savedArea) setSelectedArea(savedArea);
+                // ঠিকানা কাঠামো: এই ডিভাইসে শেষবার দেওয়া কাঠামো থাকলে সেটা বসে; নাহলে পুরনো লেখা ঠিকানা ডিটেইলসে থেকে যায়
+                await loadGeo();
+                geoRestore();
+                geoRender();
                 walletBalance = Number(data.walletBalance) || 0;
                 syncWalletBox();
                 updateSameDayAvailability();
@@ -1105,10 +1285,11 @@ ${coinRow}
                 ok.style.display = 'block';
                 document.getElementById('locClearWrap').style.display = 'inline';
                 btn.disabled = false; btn.textContent = '🔄 আবার নিন';
+                geoApplyOptional(); geoClearMarks();
                 // শেয়ার করার সাথে সাথে সার্ভারে সেভ (অর্ডার না দিলেও) — চুপচাপ, ব্যর্থ হলে চেকআউট আটকায় না (backend/routes/customerLocation.js)
                 try { customerAuthFetch(`${API_BASE}/api/customer-location`, { method: 'POST', body: JSON.stringify({ lat: liveGeo.lat, lng: liveGeo.lng, accuracy: liveGeo.accuracy }) }).catch(function () {}); } catch (e) { /* ignore */ }
             }, function (err) {
-                liveGeo = null;
+                liveGeo = null; geoApplyOptional();
                 document.getElementById('locClearWrap').style.display = 'none';
                 bad.textContent = err && err.code === 1
                     ? 'লোকেশনের অনুমতি দেওয়া হয়নি। চাইলে ব্রাউজারের সেটিংসে এই সাইটকে লোকেশন অনুমতি দিন। না দিলেও অর্ডার করা যাবে।'
@@ -1123,7 +1304,7 @@ ${coinRow}
             else if (!inp.value.trim()) { w.style.display = 'none'; } // লিংক লেখা থাকলে লুকানো হয় না, যাতে ভুলে হারিয়ে না যায়
         }
         function clearMyLocation() {
-            liveGeo = null;
+            liveGeo = null; geoApplyOptional();
             document.getElementById('locOk').style.display = 'none';
             document.getElementById('locClearWrap').style.display = 'none';
             document.getElementById('locShareBtn').textContent = '📍 লোকেশন দিন';
@@ -1190,7 +1371,23 @@ ${coinRow}
                 return;
             }
 
-            const fullAddress = address;
+            // ঠিকানা কাঠামোর সব ঘর বাধ্যতামূলক (তালিকা লোড হলে)
+            geoClearMarks();
+            const badId = geoMissing();
+            if (badId) {
+                addrCollapsed = false; renderAddrView();
+                geoMark(badId, true);
+                const bf = $g(badId); bf.scrollIntoView({ behavior: 'smooth', block: 'center' }); bf.focus({ preventScroll: true });
+                const gm = area === 'inside'
+                    ? 'দয়া করে ঠিকানার সব ঘর (থানা, এলাকা/মহল্লা, বাসা/হোল্ডিং) পূরণ করুন।'
+                    : 'দয়া করে ঠিকানার সব ঘর (বিভাগ, জেলা, উপজেলা, ইউনিয়ন/পৌরসভা, গ্রাম/মহল্লা, বাসা/হোল্ডিং) পূরণ করুন।';
+                $g('geoErr').textContent = gm;
+                statusMsgWarn(gm);
+                return;
+            }
+            const geo = geoData();
+            const fullAddress = composeAddress();
+            geoSave();
 
             const cart = getCheckoutItems();
             if (!cart.length) {
@@ -1232,7 +1429,11 @@ ${coinRow}
                 const res = await customerAuthFetch(`${API_BASE}/api/orders/checkout`, {
                     method: 'POST',
                     body: JSON.stringify({
-                        customer: { name, phone, email, address: fullAddress, city: AREA_LABEL[area], district: '', thana: '', notes },
+                        customer: {
+                            name, phone, email, address: fullAddress, city: AREA_LABEL[area],
+                            district: geo ? geo.district : '', thana: geo ? geo.thana : '',
+                            division: geo ? geo.division : '', union: geo ? geo.union : '', village: geo ? geo.village : '', notes
+                        },
                         paymentMethod: isCod ? 'cod' : 'online',
                         mfs: mfsData || undefined,
                         deliveryType: sameDay ? 'sameday' : 'standard',
