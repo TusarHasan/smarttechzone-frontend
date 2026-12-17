@@ -28,13 +28,13 @@
         function orderHtml(o, open) {
             var memo = o.memo, hasFinal = !!memo;
             var rows = o.lines.map(function (l) {
-                return '<tr><td>' + E(l.title) + '<br><small style="color:#6b7280">' + E(l.option) + '</small></td><td class="n">' + l.qty + '</td><td class="n">' + money(l.unitPrice) + '</td>' +
+                return '<tr><td>' + E(l.title) + '<br><small style="color:#6b7280">' + E(l.option) + '</small></td><td class="n">' + l.qty + '</td><td class="n">' + (l.unitPrice > 0 ? money(l.unitPrice) : '-') + '</td>' +
                     (hasFinal ? '<td class="n"><b>' + (l.finalUnitPrice != null ? money(l.finalUnitPrice) : '-') + '</b></td>' : '') + '</tr>';
             }).join('');
             return '<div class="ws-ord' + (open ? ' open' : '') + '"><div class="ws-ord-h" data-toggle><div><b>' + E(o.orderNumber) + '</b><small>' + date(o.createdAt) + ' &middot; ' + o.totalQty + ' পিস</small></div>' +
                 '<span class="ws-badge ' + E(o.status) + '">' + E(LABEL[o.status] || o.status) + '</span></div>' +
                 '<div class="ws-ord-b"><table><thead><tr><th>পণ্য</th><th class="n">পিস</th><th class="n">নমুনা দাম</th>' + (hasFinal ? '<th class="n">মেমোর দাম</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-                '<p style="text-align:right;margin:10px 0 0">নমুনা দামে মোট: <b>' + money(o.subtotal) + '</b></p>' +
+                (o.subtotal > 0 ? '<p style="text-align:right;margin:10px 0 0">নমুনা দামে মোট: <b>' + money(o.subtotal) + '</b></p>' : '') +
                 (hasFinal ? '<div class="ws-note ok" style="margin-top:12px"><strong>মেমো (চূড়ান্ত): ' + money(memo.total) + '</strong>' + (memo.note ? '<br>' + E(memo.note) : '') + '<br><small>পেমেন্ট ও ডেলিভারি নিয়ে আমাদের টিম যোগাযোগ করবে।</small></div>'
                     : (o.status === 'cancelled' ? '' : '<div class="ws-note info" style="margin-top:12px">আমাদের টিম আপনার অর্ডার দেখে আসল দামসহ মেমো পাঠাবে। মেমো এলে এখানেই দেখতে পাবেন।</div>')) +
                 (o.customerNote ? '<p class="ws-sub" style="margin-top:10px">আপনার নোট: ' + E(o.customerNote) + '</p>' : '') + '</div></div>';

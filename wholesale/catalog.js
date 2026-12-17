@@ -9,7 +9,7 @@
     var $ = function (id) { return document.getElementById(id); };
     document.getElementById('hdr').innerHTML = WS.header();
 
-    var S = { products: [], byId: {}, meta: null, cart: {}, q: '', brand: '', shown: PAGE, lastReached: 0, submitting: false };
+    var S = { products: [], byId: {}, meta: null, cart: {}, q: '', brand: '', category: '', showPrice: false, shown: PAGE, lastReached: 0, submitting: false };
 
     function money(n) { return '৳' + Number(n || 0).toLocaleString('en-US'); }
     function safeImg(u) { return /^https:\/\//i.test(u || '') ? u : ''; }
@@ -35,14 +35,14 @@
             var i = k.indexOf('|'), pid = k.slice(0, i), key = k.slice(i + 1), p = S.byId[pid];
             var o = p && p.options.filter(function (x) { return x.key === key; })[0];
             if (!p || !o) return;
-            out.push({ pid: pid, key: key, p: p, o: o, qty: S.cart[k], total: S.cart[k] * p.price });
+            out.push({ pid: pid, key: key, p: p, o: o, qty: S.cart[k], total: S.cart[k] * (p.price || 0) });
         });
         return out;
     }
     function totals() {
-        var qty = 0, amt = 0;
-        cartLines().forEach(function (l) { qty += l.qty; amt += l.total; });
-        return { qty: qty, amt: amt };
+        var qty = 0, amt = 0, unp = false;
+        cartLines().forEach(function (l) { qty += l.qty; amt += l.total; if (l.p.price == null) unp = true; });
+        return { qty: qty, amt: amt, unp: unp };
     }
     function pruneCart() {
         var changed = false;
@@ -93,7 +93,7 @@
         Array.prototype.slice.call(document.querySelectorAll('.ws-mark')).forEach(function (el) { el.classList.toggle('on', Number(el.dataset.m) < pr.idx); });
         Array.prototype.slice.call(document.querySelectorAll('[data-ml]')).forEach(function (el) { el.classList.toggle('on', Number(el.dataset.ml) < pr.idx); });
         $('barQty').textContent = t.qty + ' পিস';
-        $('barAmt').textContent = t.qty ? 'নমুনা দামে ' + money(t.amt) : 'কার্ট খালি';
+        $('barAmt').textContent = t.qty ? (S.showPrice ? 'নমুনা দামে ' + money(t.amt) + (t.unp ? ' + দাম আলোচনা সাপেক্ষ' : '') : '') : 'কার্ট খালি';
         [['barOrder', 'orderTip'], ['cartOrder', 'cartTip']].forEach(function (p) {
             var b = $(p[0]), tip = $(p[1]);
             b.classList.toggle('is-off', !pr.unlocked); b.setAttribute('aria-disabled', pr.unlocked ? 'false' : 'true');
@@ -101,16 +101,17 @@
             if (pr.unlocked) tip.classList.remove('show');
         });
         $('cartQty').textContent = t.qty + ' পিস';
-        $('cartAmt').textContent = money(t.amt);
+        $('cartAmt').textContent = S.showPrice ? money(t.amt) + (t.unp ? ' +' : '') : '';
     }
 
     // ---------- ক্যাটালগ গ্রিড ----------
     function filtered() {
         var q = S.q.trim().toLowerCase();
         return S.products.filter(function (p) {
+            if (S.category && p.category !== S.category) return false;
             if (S.brand && p.brand !== S.brand) return false;
             if (!q) return true;
-            return (p.title + ' ' + p.codes + ' ' + p.brand).toLowerCase().indexOf(q) !== -1;
+            return (p.title + ' ' + p.codes + ' ' + p.brand + ' ' + p.category).toLowerCase().indexOf(q) !== -1;
         });
     }
     function optHtml(p, o) {
@@ -125,7 +126,7 @@
         var has = p.options.some(function (o) { return qtyOf(p.id, o.key) > 0; });
         return '<article class="ws-pcard' + (has ? ' has' : '') + '" data-card="' + E(p.id) + '"><div class="ws-phead"><div class="ws-pimg"' + bg(p.image) + '></div><div style="min-width:0">' +
             '<h3 class="ws-ptitle">' + E(p.title) + '</h3>' + (p.codes ? '<div class="ws-pcodes">' + E(p.codes) + '</div>' : '') +
-            '<div class="ws-pprice"><b>' + money(p.price) + '</b> / পিস' + (p.priceRule === 'Pixel' ? '<span class="ws-ptag">Power + Volume সেট</span>' : '') + '</div></div></div>' +
+            (S.showPrice && p.price != null ? '<div class="ws-pprice"><b>' + money(p.price) + '</b> / পিস' + (p.priceRule === 'Pixel' ? '<span class="ws-ptag">Power + Volume সেট</span>' : '') + '</div>' : '<div class="ws-pprice">' + E(p.category) + '</div>') + '</div></div>' +
             '<div class="ws-opts">' + p.options.map(function (o) { return optHtml(p, o); }).join('') + '</div></article>';
     }
     function renderGrid() {
@@ -170,9 +171,9 @@
         if (!lines.length) { body.innerHTML = '<div class="ws-empty">কার্ট খালি। ক্যাটালগ থেকে পিস যোগ করুন।</div>'; return; }
         body.innerHTML = lines.map(function (l) {
             return '<div class="ws-line" data-pid="' + E(l.pid) + '" data-key="' + E(l.key) + '"><div class="ws-pimg"' + bg(l.o.image) + '></div><div style="min-width:0">' +
-                '<div class="ws-line-t">' + E(l.p.title) + '</div><div class="ws-line-o">' + E(l.o.label) + ' &middot; ' + money(l.p.price) + ' / পিস</div>' +
+                '<div class="ws-line-t">' + E(l.p.title) + '</div><div class="ws-line-o">' + E(l.o.label) + (S.showPrice && l.p.price != null ? ' &middot; ' + money(l.p.price) + ' / পিস' : '') + '</div>' +
                 '<div class="ws-line-r"><span class="ws-step"><button type="button" data-act="minus" aria-label="কমান">&minus;</button><input type="number" inputmode="numeric" min="0" max="5000" value="' + l.qty + '" data-act="input" aria-label="পিস"><button type="button" data-act="plus" aria-label="বাড়ান">+</button></span>' +
-                '<span class="ws-line-sum">' + money(l.total) + '</span><button type="button" class="ws-line-rm" data-act="remove">সরান</button></div></div></div>';
+                '<span class="ws-line-sum">' + (S.showPrice ? money(l.total) : '') + '</span><button type="button" class="ws-line-rm" data-act="remove">সরান</button></div></div></div>';
         }).join('');
     }
 
@@ -188,7 +189,7 @@
     function openTerms() {
         var T = S.meta.terms, t = totals();
         $('termsCard').innerHTML = '<div class="hd"><h2 id="termsTitle">' + E(T.title) + '</h2></div><div class="bd">' +
-            '<p class="ws-sub" style="margin:0 0 10px">' + t.qty + ' পিস &middot; নমুনা দামে ' + money(t.amt) + '। রিকোয়েস্ট জমা দেওয়ার আগে নিচের শর্তগুলো পড়ে সম্মতি দিন।</p>' +
+            '<p class="ws-sub" style="margin:0 0 10px">' + t.qty + ' পিস' + (S.showPrice ? ' &middot; নমুনা দামে ' + money(t.amt) + (t.unp ? ' + দাম আলোচনা সাপেক্ষ' : '') : '') + '। রিকোয়েস্ট জমা দেওয়ার আগে নিচের শর্তগুলো পড়ে সম্মতি দিন।</p>' +
             '<ol class="ws-terms">' + T.items.map(function (x) { return '<li>' + E(x) + '</li>'; }).join('') + '</ol>' +
             '<label class="ws-check"><input type="checkbox" id="termsChk"><span>আমি উপরের সব শর্ত পড়েছি এবং মেনে নিচ্ছি।</span></label><div class="ws-note bad" id="termsErr" style="display:none"></div></div>' +
             '<div class="ft"><button type="button" class="ws-btn ghost sm" id="termsCancel">বাতিল</button><button type="button" class="ws-btn sm is-off" id="termsGo" aria-disabled="true">অর্ডার রিকোয়েস্ট জমা দিন</button></div>';
@@ -211,7 +212,7 @@
                 S.cart = {}; saveCart(); $('note').value = ''; renderGrid(); renderCart(); updateBar(); closeCart();
                 $('termsCard').innerHTML = '<div class="bd ws-center" style="padding:28px 20px"><div class="ws-icon-circle ok">' + WS.icons.check + '</div><h2 style="margin:0 0 6px">অর্ডার রিকোয়েস্ট জমা হয়েছে</h2>' +
                     '<p class="ws-sub" style="margin:0 0 6px">অর্ডার নম্বর: <strong>' + E(r.data.orderNumber) + '</strong></p>' +
-                    '<p class="ws-sub">আমাদের টিম আসল দামসহ মেমো পাঠাবে। মেমো এলে "আমার অর্ডার" পেজে দেখতে পাবেন।</p>' +
+                    '<p class="ws-sub">আমাদের টিম আলোচনা করে দামসহ মেমো পাঠাবে। মেমো এলে "আমার অর্ডার" পেজে দেখতে পাবেন।</p>' +
                     '<a class="ws-btn block" href="/wholesale/orders">আমার অর্ডার দেখুন</a><button type="button" class="ws-btn ghost block" style="margin-top:8px" id="okClose">ক্যাটালগে ফিরুন</button></div>';
                 $('okClose').addEventListener('click', closeTerms);
                 return;
@@ -244,19 +245,28 @@
 
     function start(data) {
         S.meta = { milestones: data.milestones, minQty: data.minQty, terms: data.terms };
+        S.showPrice = !!data.showPrice;
         S.products = data.products; data.products.forEach(function (p) { S.byId[p.id] = p; });
         S.cart = loadCart(); pruneCart();
-        var brands = {}; S.products.forEach(function (p) { brands[p.brand] = (brands[p.brand] || 0) + 1; });
-        app.innerHTML = '<div class="ws-toolbar"><span class="ws-cat">' + E(data.category) + '</span>' +
+        function brandOptions() {
+            var brands = {}; S.products.forEach(function (p) { if (!S.category || p.category === S.category) brands[p.brand] = (brands[p.brand] || 0) + 1; });
+            return '<option value="">সব ব্র্যান্ড</option>' + Object.keys(brands).sort().map(function (b) { return '<option value="' + E(b) + '">' + E(b) + ' (' + brands[b] + ')</option>'; }).join('');
+        }
+        var cats = data.categories || [];
+        var banner = S.showPrice
+            ? 'দামগুলো নমুনা দাম, আর যে পণ্যে দাম দেওয়া নেই তার দাম আলোচনা করে ঠিক হবে। অর্ডারের পরিমাণ বাড়লে আসল দাম মেমোতে জানানো হবে। যেকোনো পণ্য ১ পিস থেকেও নেওয়া যায়, প্রতিটা পিস ' + data.minQty + ' পিসের লক্ষ্যে গোনা হয়।'
+            : 'এখানে দাম দেখানো হয় না। পণ্য ও কালার বেছে পিস দিন, দাম আমরা আলোচনা করে মেমোতে জানাব। যেকোনো পণ্য ১ পিস থেকেও নেওয়া যায়, প্রতিটা পিস ' + data.minQty + ' পিসের লক্ষ্যে গোনা হয়।';
+        app.innerHTML = '<div class="ws-toolbar"><select id="cat" aria-label="ক্যাটাগরি"><option value="">সব ক্যাটাগরি (' + S.products.length + ')</option>' + cats.map(function (c) { return '<option value="' + E(c.name) + '">' + E(c.name) + ' (' + c.count + ')</option>'; }).join('') + '</select>' +
             '<input type="search" id="q" placeholder="মডেল বা কোড খুঁজুন (যেমন A98)" aria-label="খুঁজুন">' +
-            '<select id="brand" aria-label="ব্র্যান্ড"><option value="">সব ব্র্যান্ড</option>' + Object.keys(brands).sort().map(function (b) { return '<option value="' + E(b) + '">' + E(b) + ' (' + brands[b] + ')</option>'; }).join('') + '</select>' +
+            '<select id="brand" aria-label="ব্র্যান্ড">' + brandOptions() + '</select>' +
             '<a class="ws-btn ghost sm" href="/wholesale/orders">আমার অর্ডার</a><span class="count" id="count"></span></div>' +
-            '<div class="ws-banner">দামগুলো নমুনা (সর্বোচ্চ) দাম। অর্ডারের পরিমাণ বাড়লে আসল দাম মেমোতে জানানো হবে। যেকোনো পণ্য ১ পিস থেকেও নেওয়া যায়, প্রতিটা পিস ' + data.minQty + ' পিসের লক্ষ্যে গোনা হয়।</div>' +
+            '<div class="ws-banner">' + E(banner) + '</div>' +
             '<div class="ws-grid-products" id="grid"></div><div class="ws-more" id="more"><button type="button" class="ws-btn ghost" id="moreBtn">আরও দেখান</button></div>';
         renderMarks(); renderGrid(); updateBar();
         bindQty($('grid')); bindQty($('cartBody'));
         var timer; $('q').addEventListener('input', function () { clearTimeout(timer); var v = this.value; timer = setTimeout(function () { S.q = v; S.shown = PAGE; renderGrid(); }, 200); });
         $('brand').addEventListener('change', function () { S.brand = this.value; S.shown = PAGE; renderGrid(); });
+        $('cat').addEventListener('change', function () { S.category = this.value; S.brand = ''; S.shown = PAGE; $('brand').innerHTML = brandOptions(); renderGrid(); });
         $('moreBtn').addEventListener('click', function () { S.shown += PAGE; renderGrid(); });
         $('openCart').addEventListener('click', openCart);
         $('closeCart').addEventListener('click', closeCart);
