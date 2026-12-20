@@ -195,6 +195,10 @@
         .ck-addr-line { display: flex; align-items: flex-start; gap: 10px; font-size: 13.5px; color: #444; line-height: 1.55; }
         .ck-tag { flex: none; background: #e74c3c; color: #fff; font-size: 11.5px; font-weight: 700; padding: 2px 10px; border-radius: 12px; line-height: 1.6; }
         .ck-ship-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .ck-alt-toggle { background: none; border: none; padding: 0; margin: -4px 0 0; color: #1d2030; font-size: 12.5px; font-weight: 600; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+        .ck-alt-toggle:hover { color: #e74c3c; }
+        .ck-alt-box { margin-top: 8px; }
+        .ck-alt-box label { font-size: 12.5px; }
         .ck-courier { margin-top: 16px; padding-top: 14px; border-top: 1px dashed #e3e5ec; }
         .ck-courier .ck-req { color: #e74c3c; }
         .ck-courier-q { font-size: 13.5px; color: #1d2030; margin: 0 0 10px; line-height: 1.5; }
@@ -243,7 +247,7 @@
     </script>
     <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" defer></script>
     <script src="chat-widget.js" defer></script>
-    <script src="lang.js?v=8" defer></script>
+    <script src="lang.js?v=9" defer></script>
 </head>
 <body>
 
@@ -288,6 +292,17 @@
                             <input type="tel" id="custPhone" name="tel" autocomplete="tel-national" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" aria-describedby="custPhoneErr">
                         </div>
                         <p class="ck-err" id="custPhoneErr" role="alert" aria-live="polite"></p>
+                    </div>
+                    <div class="ck-field ck-full" id="altPhoneField">
+                        <button type="button" class="ck-alt-toggle" id="altPhoneToggle" aria-expanded="false" aria-controls="altPhoneBox">+ বিকল্প ফোন নাম্বার যোগ করুন (ঐচ্ছিক)</button>
+                        <div class="ck-alt-box" id="altPhoneBox" hidden>
+                            <label for="custAltPhone">বিকল্প ফোন নাম্বার (ঐচ্ছিক)</label>
+                            <div class="ck-phone">
+                                <span class="ck-cc" aria-hidden="true">+88</span>
+                                <input type="tel" id="custAltPhone" name="tel-alt" autocomplete="off" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX" aria-describedby="custAltPhoneErr">
+                            </div>
+                            <p class="ck-err" id="custAltPhoneErr" role="alert" aria-live="polite"></p>
+                        </div>
                     </div>
                     <div class="ck-field ck-full">
                         <label>ইমেইল (ঐচ্ছিক)</label>
@@ -1288,6 +1303,29 @@ ${coinRow}
         function checkoutPhone() {
             return document.getElementById('custPhone').value.trim();
         }
+        // ঐচ্ছিক বিকল্প ফোন: খালি থাকলে ঠিক আছে; লিখলে মূল নাম্বারের মতোই সঠিক মোবাইল নাম্বার হতে হবে এবং মূল নাম্বার থেকে আলাদা
+        (function initAltPhone() {
+            const tg = document.getElementById('altPhoneToggle'), box = document.getElementById('altPhoneBox'), el = document.getElementById('custAltPhone');
+            if (!tg || !box || !el) return;
+            tg.addEventListener('click', () => {
+                const open = box.hidden;
+                box.hidden = !open;
+                tg.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (open) el.focus({ preventScroll: true });
+            });
+            el.addEventListener('input', () => { el.value = cleanPhoneInput(el.value); document.getElementById('custAltPhoneErr').textContent = ''; });
+        })();
+        function altPhoneValue() {
+            const el = document.getElementById('custAltPhone');
+            return el ? cleanPhoneInput(el.value) : '';
+        }
+        function altPhoneError() {
+            const v = altPhoneValue();
+            if (!v) return '';
+            if (!/^01[3-9]\d{8}$/.test(v)) return 'বিকল্প ফোন নাম্বার সঠিক মোবাইল নাম্বার হতে হবে (যেমন 017XXXXXXXX)।';
+            if (v === cleanPhoneInput(document.getElementById('custPhone').value)) return 'বিকল্প নাম্বার মূল নাম্বার থেকে আলাদা হতে হবে।';
+            return '';
+        }
         // ===== ডেলিভারি লোকেশন (ঐচ্ছিক) — লাইভ GPS বা অন্য জায়গার Google Maps লিংক =====
         // কাস্টমার নিজে বোতাম চাপলে তবেই ব্রাউজার অনুমতি চায়; না চাপলে কিছু নেওয়া হয় না। অর্ডারের সাথে geo হিসেবে যায়
         // (backend/utils/deliveryGeo.js ভ্যালিডেট করে)। অ্যাডমিন শুধু Owner দেখে।
@@ -1423,6 +1461,16 @@ ${coinRow}
                 statusMsgWarn('ফোন নাম্বার ঠিক করুন।');
                 return;
             }
+            const altErr = altPhoneError();
+            if (altErr) {
+                const box = document.getElementById('altPhoneBox'), tg = document.getElementById('altPhoneToggle');
+                box.hidden = false; tg.setAttribute('aria-expanded', 'true');
+                document.getElementById('custAltPhoneErr').textContent = altErr;
+                box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('custAltPhone').focus({ preventScroll: true });
+                statusMsgWarn(altErr);
+                return;
+            }
             if (!name || !phone || !address || !area) { addrCollapsed = false; renderAddrView(); }
             if (!name || !phone || !address) {
                 statusMsg.style.color = '#e74c3c';
@@ -1502,7 +1550,7 @@ ${coinRow}
                     method: 'POST',
                     body: JSON.stringify({
                         customer: {
-                            name, phone, email, address: fullAddress, city: AREA_LABEL[area],
+                            name, phone, altPhone: altPhoneValue(), email, address: fullAddress, city: AREA_LABEL[area],
                             district: geo ? geo.district : '', thana: geo ? geo.thana : '',
                             division: geo ? geo.division : '', union: geo ? geo.union : '', village: geo ? geo.village : '', notes
                         },
