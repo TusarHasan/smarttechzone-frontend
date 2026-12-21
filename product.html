@@ -160,6 +160,10 @@
     .description ul, .description ol { margin: 8px 0; padding-left: 24px; }
     .description img { max-width: 100%; border-radius: 6px; margin: 8px 0; display: block; }
     .description p { margin: 0 0 10px; }
+    .highlights-list { margin: 8px 0 0; padding-left: 22px; color: #444; font-size: 14px; line-height: 1.7; overflow-wrap: break-word; }
+    .highlights-list li { margin: 0 0 4px; }
+    .desc-images { margin-top: 14px; }
+    .desc-images img { max-width: 100%; height: auto; display: block; margin: 0 auto 10px; border-radius: 6px; }
     .description.collapsed { max-height: 260px; overflow: hidden; position: relative; }
     .description.collapsed::after {
         content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 60px;
@@ -563,7 +567,7 @@
     <script src="wishlist.js"></script>
     <script src="https://cdn.socket.io/4.8.1/socket.io.min.js" defer></script>
     <script src="chat-widget.js" defer></script>
-    <script src="lang.js?v=7" defer></script>
+    <script src="lang.js?v=10" defer></script>
 </head>
 <body>
 
@@ -652,10 +656,16 @@
             </div>
         </div>
 
+        <div class="lower-section" id="highlightsSection" style="display:none;">
+            <div class="section-title">Product Highlights</div>
+            <ul class="highlights-list" id="highlightsList"></ul>
+        </div>
+
         <div class="lower-section">
             <div class="section-title">Product Description</div>
             <div class="description collapsed" id="productDescription"></div>
             <button class="view-more-btn" id="viewMoreBtn" onclick="toggleDescription()">VIEW MORE</button>
+            <div class="desc-images" id="descImages"></div>
         </div>
 
         <div class="lower-section" id="specSection">
@@ -1058,9 +1068,27 @@
         } else {
             descBox.textContent = 'এই প্রোডাক্টের জন্য এখনো কোনো বিস্তারিত বিবরণ যোগ করা হয়নি।';
         }
+        // Product Highlights (Daraz-এর মতো বুলেট তালিকা) — থাকলেই দেখানো হয়
+        const hlSec = document.getElementById('highlightsSection');
+        const hlList = document.getElementById('highlightsList');
+        hlList.innerHTML = '';
+        const hlItems = (Array.isArray(product.highlights) ? product.highlights : []).map(x => String(x || '').trim()).filter(Boolean);
+        hlItems.forEach(t => { const li = document.createElement('li'); li.textContent = t; hlList.appendChild(li); });
+        hlSec.style.display = hlItems.length ? 'block' : 'none';
+        // ডেসক্রিপশনের ছবি (descriptionImages) — ডেসক্রিপশনের নিচে, সবসময় দেখা যায়
+        const diBox = document.getElementById('descImages');
+        diBox.innerHTML = '';
+        (Array.isArray(product.descriptionImages) ? product.descriptionImages : []).filter(Boolean).forEach(src => {
+            const im = document.createElement('img');
+            im.loading = 'lazy';
+            im.alt = product.name || '';
+            im.src = resolveImageUrl(src);
+            diBox.appendChild(im);
+        });
         // HTML ট্যাগ বাদ দিয়ে আসল লেখার দৈর্ঘ্য দেখে VIEW MORE লাগবে কিনা ঠিক করা হচ্ছে (ট্যাগ ধরলে
         // কম লেখাতেও দৈর্ঘ্য বেশি দেখাতো)
-        if (stripHtml(product.description).length < 400) {
+        // ডেসক্রিপশনে ছবি থাকলে পুরোটা দেখানো হয় (ছবি লেখার নিচে থাকে, ২৬০px বক্সে কেটে লুকিয়ে যেত)
+        if (stripHtml(product.description).length < 400 || /<img\b/i.test(product.description || '')) {
             descBox.classList.remove('collapsed');
             viewMoreBtn.style.display = 'none';
         } else {
@@ -1102,9 +1130,22 @@
             if (mr) mr.textContent = 'ডিসপ্লে: ডেলিভারিম্যানের সামনে চেক করে নিন বা ফেরত দিন';
         }
         const warrantyTable = document.getElementById('warrantyTable');
-        warrantyTable.innerHTML = warrantyRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
         const hasWarrantyInfo = warrantyRows.length || product.warrantyPolicy || product.returnPolicy;
-        document.getElementById('warrantySection').style.display = hasWarrantyInfo ? 'block' : 'none';
+        if (hasWarrantyInfo) {
+            warrantyTable.innerHTML = warrantyRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+        } else {
+            // প্রোডাক্টে নিজের Warranty/Return লেখা না থাকলে সাইটের ডিফল্ট পলিসি দেখানো হয় (Returns & Refunds পেজের নিয়ম অনুযায়ী);
+            // প্রোডাক্টের নিজের লেখা থাকলে ওপরের শাখাটাই চলে, ডিফল্ট দেখায় না। ডিসপ্লে আইটেমে শুধু ডেলিভারিম্যানের সামনে চেক করার নিয়ম
+            const isDisplayCat = /^(lcd \/ oled display|lcd \(display\)|display)$/i.test(String(product.category || '').trim());
+            const defRows = isDisplayCat
+                ? [['রিটার্ন', 'ডিসপ্লে: ডেলিভারিম্যানের সামনে চেক করে নিন বা ফেরত দিন']]
+                : [['রিটার্ন', 'ডেলিভারির ১৪ দিনের মধ্যে সহজ রিটার্ন'],
+                   ['রিফান্ড', 'রিটার্ন গ্রহণযোগ্য হলে রিফান্ড গ্যারান্টি'],
+                   ['রিপ্লেসমেন্ট', 'ত্রুটিপূর্ণ বা ভুল পণ্যে রিপ্লেসমেন্ট গ্যারান্টি']];
+            warrantyTable.innerHTML = defRows.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')
+                + '<tr><td colspan="2"><a href="returns-refunds.html" style="color:#e74c3c;font-weight:600;font-size:13px;">রিটার্ন ও রিফান্ড পলিসি দেখুন</a></td></tr>';
+        }
+        document.getElementById('warrantySection').style.display = 'block';
 
         const images = (product.images && product.images.length) ? product.images.map(resolveImageUrl) : [];
         const mainImg = document.getElementById('mainImage');
