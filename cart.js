@@ -84,8 +84,7 @@ function addToCart(item) {
         cart.push(item);
     }
     saveCart(cart);
-    trackCartAdd(item.productId);
-    trackMetaAddToCart(item);
+    trackCartAdd(item.productId, item);
     return cart;
 }
 
@@ -132,27 +131,68 @@ async function resolveQuickAddItem(productId, fallback) {
 // "কতজন Cart-এ যোগ করেছে" ট্র্যাকিং (Manage Products-এ ভবিষ্যতে দেখানোর জন্য) — silent fire-and-forget,
 // ব্যর্থ হলেও কার্টের আসল কাজে কোনো প্রভাব পড়বে না। BACKEND_URL config.js থেকে আসে — এই ফাইলের সব
 // ব্যবহারের জায়গাতেই cart.js-এর আগে config.js লোড করা আছে (এই ফাইলের শীর্ষের নোট দ্রষ্টব্য)
-function trackCartAdd(productId) {
+// ===== ট্র্যাকিং হেল্পার: একটা ইভেন্ট একসাথে Meta Pixel, GA4, Microsoft Clarity-তে, আর সার্ভারের জন্য meta =====
+// event_id একই থাকে বলে ব্রাউজারের Pixel আর সার্ভারের Conversions API (backend/services/metaEvents.js) মিলে একবারই গোনা হয়।
+// analytics.js 'defer' দিয়ে নামে, তাই fbq/gtag তখনো না থাকলে DOMContentLoaded-এ পাঠানো হয়। কিছুই ব্যর্থ হলে কেনাকাটা আটকায় না।
+function stzCookie(k) {
+    try { const m = document.cookie.match('(?:^|; )' + k + '=([^;]*)'); return m ? decodeURIComponent(m[1]) : ''; } catch (e) { return ''; }
+}
+// Meta-র নিজের ফরম্যাটে _fbp/_fbc কুকি আগেই বসানো (Pixel স্ক্রিপ্ট দেরিতে নামে বলে প্রথম ভিজিটে কুকি থাকত না)।
+// Pixel পরে নামলে এই কুকিই ব্যবহার করে, তাই ব্রাউজার আর সার্ভার একই ভিজিটরকে চেনে।
+function stzEnsureFbCookies() {
+    try {
+        const host = location.hostname.replace(/^www\./, '');
+        const dom = /smarttechzone\.com\.bd$/.test(host) ? '; domain=.' + host : '';
+        const set = (k, v) => { document.cookie = k + '=' + v + '; path=/; max-age=' + 90 * 86400 + '; SameSite=Lax' + dom; };
+        if (!stzCookie('_fbp')) set('_fbp', 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 1e10));
+        const fbclid = new URLSearchParams(location.search).get('fbclid');
+        if (fbclid && !stzCookie('_fbc')) set('_fbc', 'fb.1.' + Date.now() + '.' + fbclid);
+    } catch (e) { }
+}
+stzEnsureFbCookies();
+
+// name: 'ViewContent' | 'AddToCart' | 'InitiateCheckout'
+// d: { items: [{ id, name, price, quantity }], value, numItems }
+function stzEvent(name, d) {
+    d = d || {};
+    const items = (d.items || []).filter(x => x && x.id);
+    const ids = items.map(x => String(x.id));
+    const eventId = name.toLowerCase() + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const value = Number(d.value) || 0;
+    const later = (fn) => { if (!fn()) document.addEventListener('DOMContentLoaded', fn, { once: true }); };
+    try {
+        const px = { content_ids: ids, content_type: 'product', value, currency: 'BDT' };
+        if (items.length === 1 && items[0].name) px.content_name = items[0].name;
+        if (d.numItems) px.num_items = d.numItems;
+        later(() => { if (typeof window.fbq !== 'function') return false; window.fbq('track', name, px, { eventID: eventId }); return true; });
+    } catch (e) { }
+    try {
+        const ga = { ViewContent: 'view_item', AddToCart: 'add_to_cart', InitiateCheckout: 'begin_checkout' }[name];
+        const gaItems = items.map(x => ({ item_id: String(x.id), item_name: String(x.name || ''), price: Number(x.price) || 0, quantity: Number(x.quantity) || 1 }));
+        if (ga) later(() => { if (typeof window.gtag !== 'function') return false; window.gtag('event', ga, { currency: 'BDT', value, items: gaItems }); return true; });
+    } catch (e) { }
+    try { if (typeof window.clarity === 'function') window.clarity('event', name); } catch (e) { }
+    return {
+        eventId, fbp: stzCookie('_fbp'), fbc: stzCookie('_fbc'), url: location.href.split('#')[0],
+        ids, value, name: items.length === 1 ? items[0].name : '', numItems: d.numItems || 0
+    };
+}
+// সার্ভারে text/plain হিসেবে পাঠানো — বাড়তি CORS preflight (OPTIONS) রিকোয়েস্ট হয় না
+function stzPost(url, meta) {
+    try { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ meta }), keepalive: true }).catch(() => {}); } catch (e) { }
+}
+
+function trackCartAdd(productId, item) {
     try {
         if (typeof BACKEND_URL === 'undefined' || !productId) return;
-        fetch(`${BACKEND_URL}/api/products/${productId}/track-cart-add`, { method: 'POST' }).catch(() => {});
+        // AddToCart একবারেই: Pixel + GA4 + Clarity (ব্রাউজার) আর একই কলের সাথে সার্ভারের Conversions API
+        const meta = item ? stzEvent('AddToCart', { items: [{ id: item.productId, name: item.name, price: item.price, quantity: item.quantity || 1 }], value: (item.price || 0) * (item.quantity || 1), numItems: item.quantity || 1 }) : null;
+        stzPost(`${BACKEND_URL}/api/products/${productId}/track-cart-add`, meta);
     } catch (e) { /* সাইলেন্ট — ট্র্যাকিং ব্যর্থ হলেও কার্ট ঠিকই কাজ করবে */ }
 }
 
-// Meta Pixel — AddToCart ইভেন্ট। ট্র্যাকিং ব্যর্থ হলেও (fbq না থাকলে, অ্যাড-ব্লকার ইত্যাদি) কার্টের
-// আসল কাজে কোনো প্রভাব পড়বে না — উপরের trackCartAdd()-এর মতোই silent fire-and-forget।
-function trackMetaAddToCart(item) {
-    try {
-        if (typeof window.fbq !== 'function' || !item) return;
-        window.fbq('track', 'AddToCart', {
-            content_ids: [item.productId],
-            content_name: item.name,
-            content_type: 'product',
-            value: (item.price || 0) * (item.quantity || 1),
-            currency: 'BDT'
-        });
-    } catch (e) { /* সাইলেন্ট */ }
-}
+// পুরনো নাম রাখা হলো (অন্য পেজ ডাকলেও যেন ভাঙে না) — AddToCart এখন trackCartAdd(productId, item)-এর ভেতরেই যায়
+function trackMetaAddToCart(item) { }
 
 function removeFromCart(productId, variantLabel) {
     let cart = getCart();

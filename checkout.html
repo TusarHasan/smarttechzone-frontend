@@ -900,19 +900,16 @@
         let metaInitiateCheckoutSent = false;
         function trackMetaInitiateCheckout(cart) {
             if (metaInitiateCheckoutSent || !cart.length) return;
-            const send = () => {
-                if (metaInitiateCheckoutSent || typeof window.fbq !== 'function') return;
-                metaInitiateCheckoutSent = true;
-                window.fbq('track', 'InitiateCheckout', {
-                    content_ids: cart.map(item => item.productId),
-                    content_type: 'product',
-                    num_items: cart.reduce((sum, item) => sum + item.quantity, 0),
+            // Pixel + GA4 + Clarity (cart.js-এর stzEvent, fbq দেরিতে নামলে নিজেই অপেক্ষা করে) আর একই event_id দিয়ে সার্ভারের Conversions API
+            metaInitiateCheckoutSent = true;
+            try {
+                const meta = stzEvent('InitiateCheckout', {
+                    items: cart.map(item => ({ id: item.productId, name: item.name, price: item.price, quantity: item.quantity })),
                     value: getCheckoutTotal(),
-                    currency: 'BDT'
+                    numItems: cart.reduce((sum, item) => sum + item.quantity, 0)
                 });
-            };
-            if (typeof window.fbq === 'function') send();
-            else document.addEventListener('DOMContentLoaded', send);
+                stzPost(`${BACKEND_URL}/api/track/checkout`, meta);
+            } catch (e) { /* ট্র্যাকিং ঐচ্ছিক */ }
         }
 
         // ডেলিভারি অপশন কার্ডে স্ট্যান্ডার্ড ডেলিভারির চার্জ (ঢাকার ভেতরে/বাইরে অনুযায়ী) দেখানো
@@ -1569,7 +1566,8 @@ ${coinRow}
                         // Meta Conversions API: Delivered হলে সার্ভার থেকে Purchase যাবে, তখন এই কুকি দিয়ে অর্ডারটা বিজ্ঞাপনের সাথে মেলে
                         metaTracking: (function () {
                             const ck = (n) => { const m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; };
-                            return { fbp: ck('_fbp'), fbc: ck('_fbc'), sourceUrl: location.origin + location.pathname };
+                            // gaCid = GA4-এর ভিজিটর আইডি (_ga কুকি) — Delivered হলে সার্ভার থেকে GA4 purchase পাঠাতে (services/ga4Purchase.js)
+                            const ga = ck('_ga').split('.'); return { fbp: ck('_fbp'), fbc: ck('_fbc'), gaCid: ga.length >= 4 ? ga.slice(-2).join('.') : '', sourceUrl: location.origin + location.pathname };
                         })(),
                         items: cart.map(item => ({
                             productId: item.productId,

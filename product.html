@@ -777,6 +777,40 @@
         return url.startsWith('http') ? url : `${API_BASE}${url}`;
     }
 
+    // Highlights অ্যাডমিন থেকে ছোট HTML (<b>, <a>, <img>) হয়ে আসে — শুধু নিরাপদ ট্যাগ রেখে বাকি সব বাদ
+    function safeHighlightHtml(raw) {
+        const box = document.createElement('div');
+        box.innerHTML = String(raw);
+        const OK = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, BR: 1, A: 1, IMG: 1, SPAN: 1 };
+        (function walk(node) {
+            Array.from(node.childNodes).forEach(ch => {
+                if (ch.nodeType !== 1) return;
+                if (/^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|NOSCRIPT)$/.test(ch.tagName)) { node.removeChild(ch); return; }
+                if (!OK[ch.tagName]) {
+                    while (ch.firstChild) node.insertBefore(ch.firstChild, ch);
+                    node.removeChild(ch);
+                    return;
+                }
+                Array.from(ch.attributes).forEach(a => {
+                    const n = a.name.toLowerCase();
+                    const keep = (ch.tagName === 'A' && n === 'href') || (ch.tagName === 'IMG' && (n === 'src' || n === 'alt'));
+                    if (!keep) ch.removeAttribute(a.name);
+                });
+                if (ch.tagName === 'A') {
+                    const h = ch.getAttribute('href') || '';
+                    if (!/^(https?:\/\/|\/)/i.test(h)) ch.removeAttribute('href');
+                    else { ch.setAttribute('rel', 'noopener nofollow'); ch.setAttribute('target', '_blank'); }
+                }
+                if (ch.tagName === 'IMG') {
+                    const sr = ch.getAttribute('src') || '';
+                    if (/^(https?:\/\/|\/)/i.test(sr)) ch.setAttribute('src', resolveImageUrl(sr)); else { node.removeChild(ch); return; }
+                }
+                walk(ch);
+            });
+        })(box);
+        return box.innerHTML;
+    }
+
     // ============ Product Description ফরম্যাটিং ============
     // Add Products-এর রিচ-টেক্সট এডিটর থেকে আসা description আসলে HTML (<p>, <ul> ইত্যাদি) — সেটা যেমন আছে তেমনই
     // দেখানো হয়। কিন্তু Daraz/AI/Excel ইমপোর্ট বা সাধারণ টেক্সটবক্স থেকে আসা description প্লেইন টেক্সট: HTML-এ
@@ -988,8 +1022,7 @@
             loadReviews();
             loadQuestions();
             initReviewForm();
-            trackProductView(productId);
-            trackMetaViewContent(product);
+            trackProductView(productId, product);
         } catch (err) {
             showError();
         }
@@ -997,8 +1030,12 @@
 
     // প্রোডাক্ট পেজ ভিউ ট্র্যাকিং (Manage Products-এ ভবিষ্যতে "কতজন দেখেছে" দেখানোর জন্য) — silent
     // fire-and-forget, ব্যর্থ হলেও কাস্টমারের পেজ লোডে কোনো প্রভাব পড়বে না
-    function trackProductView(id) {
-        fetch(`${API_BASE}/api/products/${id}/track-view`, { method: 'POST' }).catch(() => {});
+    // একই কলের সাথে ViewContent: Pixel + GA4 + Clarity (cart.js-এর stzEvent) আর সার্ভারের Conversions API
+    function trackProductView(id, product) {
+        let meta = null;
+        try { if (product && typeof stzEvent === 'function') meta = stzEvent('ViewContent', { items: [{ id: product._id, name: product.name, price: product.price, quantity: 1 }], value: product.price }); } catch (e) { }
+        if (typeof stzPost === 'function') stzPost(`${API_BASE}/api/products/${id}/track-view`, meta);
+        else fetch(`${API_BASE}/api/products/${id}/track-view`, { method: 'POST' }).catch(() => {});
     }
 
     // Meta Pixel — ViewContent ইভেন্ট (কেউ এই প্রোডাক্ট পেজ দেখলো)। analytics.js-এ বেস পিক্সেল কোড
@@ -1073,7 +1110,7 @@
         const hlList = document.getElementById('highlightsList');
         hlList.innerHTML = '';
         const hlItems = (Array.isArray(product.highlights) ? product.highlights : []).map(x => String(x || '').trim()).filter(Boolean);
-        hlItems.forEach(t => { const li = document.createElement('li'); li.textContent = t; hlList.appendChild(li); });
+        hlItems.forEach(t => { const li = document.createElement('li'); li.innerHTML = safeHighlightHtml(t); hlList.appendChild(li); });
         hlSec.style.display = hlItems.length ? 'block' : 'none';
         // ডেসক্রিপশনের ছবি (descriptionImages) — ডেসক্রিপশনের নিচে, সবসময় দেখা যায়
         const diBox = document.getElementById('descImages');
@@ -1780,7 +1817,7 @@
             return;
         }
         // "কতজন Cart-এ যোগ করেছে" ও Meta AddToCart ট্র্যাকিং আগের মতোই (addToCart() যা করত)
-        try { trackCartAdd(item.productId); trackMetaAddToCart(item); } catch (e) { /* ট্র্যাকিং ঐচ্ছিক */ }
+        try { trackCartAdd(item.productId, item); } catch (e) { /* ট্র্যাকিং ঐচ্ছিক */ }
         // লগইন না থাকলে Daraz-এর মতো একই পেজের ওপর লগইন পপ-আপ; লগইনের পর নির্বাচিত আইটেমসহ সরাসরি চেকআউটে যায়
         if (typeof getCustomerToken === 'function' && !getCustomerToken() && typeof stzOpenLogin === 'function') {
             stzOpenLogin({
