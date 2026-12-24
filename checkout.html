@@ -1143,7 +1143,7 @@ ${coinRow}
             if ($g('geoUn').value === OTHER_UN) { union = unionBn = $g('geoUnOther').value.trim(); other = true; }
             else if ($g('geoUn').value === '') { union = unionBn = ''; }   // লাইভ লোকেশন থাকলে ইউনিয়ন ফাঁকা থাকতে পারে
             else { const n = GEO.n.find(x => String(x[0]) === $g('geoUn').value); if (!n) return null; union = n[2]; unionBn = n[3]; }
-            return { division: dv[0], divisionBn: dv[1], district: dt[1], districtBn: dt[2], thana: up[2], thanaBn: up[3], union, unionBn, unionOther: other, village, inside: false };
+            return { division: dv[0], divisionBn: dv[1], district: dt[1], districtBn: dt[2], thana: up[2], thanaBn: up[3], union, unionBn, unionOther: other, village, inside: false, isThana: up[4] === 1 };
         }
         // ছোট ঠিকানা থেকে বড় ঠিকানা (বাংলা নামে)। ডিটেইলসে যে নাম আগেই লেখা, সেটা আবার বসে না
         function composeAddress() {
@@ -1153,7 +1153,7 @@ ${coinRow}
             const add = (name, suffix) => { name = (name || '').trim(); if (!name || low.includes(name.toLowerCase())) return; parts.push(suffix ? name + ' ' + suffix : name); };
             add(g.village);
             if (!g.inside) add(g.unionBn, g.unionOther ? '' : 'ইউনিয়ন');
-            add(g.thanaBn, g.inside ? 'থানা' : 'উপজেলা');
+            add(g.thanaBn, (g.inside || g.isThana) ? 'থানা' : 'উপজেলা');   // শহরের থানা (bd-geo.json-এ ৫ম ঘরে 1) হলে "থানা"
             add(g.districtBn);
             if (g.divisionBn !== g.districtBn) add(g.divisionBn);
             return parts.filter(Boolean).join(', ');
